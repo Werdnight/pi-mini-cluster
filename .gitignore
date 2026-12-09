@@ -1,0 +1,4 @@
+.env
+.wheels/*.whl
+__pycache__/
+*.dump

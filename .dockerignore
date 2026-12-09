@@ -1,0 +1,5 @@
+.git
+.env
+evidence
+__pycache__
+*.dump
