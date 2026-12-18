@@ -1,9 +1,9 @@
 import json
 
-from tests.demo import OUT, api, cmd, save
+from tests.integration.demo import OUT, api, cmd, save
 
 
-def main():
+def main() -> None:
     # The demo's completed job survives stopping and removing all service containers.
     job = json.loads((OUT / 'failure.json').read_text(encoding='utf-8'))['job']['id']
     before = api(f'/jobs/{job}')

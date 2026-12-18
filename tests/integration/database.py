@@ -6,12 +6,12 @@ import subprocess
 import tempfile
 import time
 import uuid
-from pathlib import Path
 
-from tests.demo import OUT, cmd
+from mini_cluster import db as cluster_db
+from tests.integration.demo import OUT, cmd
 
 
-def main():
+def main() -> None:
     db = cmd('docker', 'compose', 'ps', '-q', 'db')
     target = 'pi-restore-' + uuid.uuid4().hex[:12]
     env = dict(os.environ, POSTGRES_PASSWORD=secrets.token_urlsafe(32))
@@ -35,7 +35,7 @@ def main():
     )
     psql = ['psql', '-X', '-v', 'ON_ERROR_STOP=1', '-U', 'cluster', '-d', 'cluster', '-At']
 
-    def sql(container, query):
+    def sql(container: str, query: str) -> str:
         return cmd('docker', 'exec', '-i', container, *psql, input=query)
 
     try:
@@ -70,7 +70,8 @@ def main():
             f'Empty target verified: {target}\nSource (jobs, parts, attempts):\n{before}\nRestored:\n{after}\n',
             encoding='utf-8',
         )
-        claim = Path('sql/claim.sql').read_text().replace('%s', '2').strip()
+        claim = (cluster_db.QUERIES / 'claim.sql').read_text(encoding='utf-8').replace('%s', '2').strip()
+        index_sql = (cluster_db.MIGRATIONS / '002_queue_index.sql').read_text(encoding='utf-8')
         plans = sql(
             target,
             """BEGIN;
@@ -83,7 +84,7 @@ def main():
           SELECT 'BEFORE'; EXPLAIN (ANALYZE,BUFFERS) """
             + claim
             + ';\n'
-            + Path('sql/002_queue_index.sql').read_text()
+            + index_sql
             + "\nSELECT 'AFTER'; EXPLAIN (ANALYZE,BUFFERS) "
             + claim
             + '; ROLLBACK;',
