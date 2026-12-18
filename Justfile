@@ -45,6 +45,18 @@ auth:
 work:
     uv run python -m tests.work
 
+# Корневой CA Caddy: положить его на удалённую машину и задать WORKER_CA.
+ca:
+    uv run python tools/bootstrap.py ca
+
+# TLS-периметр: Caddy перед API. Оверлей не трогает остальной стенд.
+edge:
+    docker compose -f compose.yaml -f compose.edge.yaml up -d --build --wait
+
+# Снять только Caddy: `docker compose down` убрал бы весь стенд.
+edge-down:
+    docker compose -f compose.yaml -f compose.edge.yaml rm -sf caddy
+
 # Полный сценарий защиты: отказ воркера, отмена, приоритеты, метрики.
 demo:
     uv run python -m tests.demo

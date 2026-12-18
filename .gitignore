@@ -1,4 +1,5 @@
 .env
+caddy-root.crt
 __pycache__/
 *.dump
 .venv/

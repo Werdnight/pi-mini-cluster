@@ -1,0 +1,24 @@
+# Оверлей: TLS перед API. Основной compose.yaml без Caddy работает как раньше.
+services:
+  caddy:
+    image: caddy:2-alpine
+    depends_on: {api: {condition: service_healthy}}
+    environment:
+      API_DOMAIN: ${API_DOMAIN:-localhost}
+      TLS_MODE: ${TLS_MODE:-internal}
+    ports:
+      - '${EDGE_HTTPS_PORT:-8443}:443'
+      - '${EDGE_HTTP_PORT:-8080}:80'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    healthcheck:
+      # Админский API Caddy: конфигурация загружена и сервер жив.
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:2019/config/]
+      interval: 10s
+      timeout: 4s
+      retries: 5
+volumes:
+  caddy-data:
+  caddy-config:

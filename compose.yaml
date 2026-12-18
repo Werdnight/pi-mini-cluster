@@ -12,6 +12,9 @@ x-worker-env: &worker-env
   WORKER_TOKEN: ${WORKER_TOKEN:-}
   WORKER_ID: ${WORKER_ID:-}
   WORKER_SLOTS: ${WORKER_SLOTS:-2}
+  # Внутри сети Compose воркер говорит с API по plain HTTP: TLS нужен
+  # только удалённым машинам, и там путь к CA задаётся на их стороне.
+  WORKER_CA: ''
 services:
   db:
     image: postgres:17-alpine

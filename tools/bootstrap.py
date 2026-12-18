@@ -144,10 +144,39 @@ def token(name: str, role: str) -> None:
     print(issue(api_base(values), values['ADMIN_PASSWORD'], name, role))
 
 
+def ca() -> None:
+    """Вытащить корневой CA Caddy в файл: его положить на удалённую машину."""
+    compose('-f', 'compose.yaml', '-f', 'compose.edge.yaml', 'up', '-d', '--wait', 'caddy')
+    raw = subprocess.run(
+        [
+            'docker',
+            'compose',
+            '-f',
+            'compose.yaml',
+            '-f',
+            'compose.edge.yaml',
+            'exec',
+            '-T',
+            'caddy',
+            'cat',
+            '/data/caddy/pki/authorities/local/root.crt',
+        ],
+        check=True,
+        cwd=ROOT,
+        capture_output=True,
+    ).stdout
+    target = ROOT / 'caddy-root.crt'
+    target.write_bytes(raw)
+    print(f'корневой CA сохранён: {target}')
+    print(f'положите его на удалённую машину и задайте WORKER_CA={target}')
+
+
 def main() -> None:
     command = sys.argv[1] if len(sys.argv) > 1 else 'up'
     if command == 'up':
         up()
+    elif command == 'ca':
+        ca()
     elif command == 'token':
         if len(sys.argv) < 3:
             raise SystemExit('нужно имя токена: `just token <имя> [роль]`')
@@ -155,7 +184,7 @@ def main() -> None:
         role = sys.argv[3] if len(sys.argv) > 3 else 'worker'
         token(name, role)
     else:
-        raise SystemExit('неизвестная команда: `up` или `token <имя> [роль]`')
+        raise SystemExit('неизвестная команда: `up`, `ca` или `token <имя> [роль]`')
 
 
 if __name__ == '__main__':

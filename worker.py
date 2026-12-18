@@ -44,6 +44,8 @@ def call(path, payload=None, method=None, timeout=30):
         headers={'Authorization': f'Bearer {TOKEN}', 'Content-Type': 'application/json'},
     )
     cafile = os.getenv('WORKER_CA')
+    if cafile and not os.path.exists(cafile):
+        raise SystemExit(f'WORKER_CA указывает на несуществующий файл: {cafile}')
     context = ssl.create_default_context(cafile=cafile) if cafile else None
     try:
         with urllib.request.urlopen(request, timeout=timeout, context=context) as response:
