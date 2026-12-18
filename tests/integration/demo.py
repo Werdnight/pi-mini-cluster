@@ -9,30 +9,34 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
+from typing import Any, cast
 
 OUT = Path('evidence')
 OUT.mkdir(exist_ok=True)
 BASE = 'http://127.0.0.1:' + os.getenv('API_PORT', '18763')
 
 
-def cmd(*args, **kw):
-    return subprocess.check_output(args, text=True, encoding='utf-8', errors='replace', **kw).strip()
+def cmd(*args: str, **kw: Any) -> str:
+    return cast(
+        str,
+        subprocess.check_output(args, text=True, encoding='utf-8', errors='replace', **kw).strip(),
+    )
 
 
-def api(path, body=None, method=None):
+def api(path: str, body: object | None = None, method: str | None = None) -> Any:
     req = urllib.request.Request(BASE + path, None if body is None else json.dumps(body).encode(), method=method)
     with urllib.request.urlopen(req, timeout=10) as r:
         return json.load(r)
 
 
-def submit(n, chunk, **extra):
-    return api('/jobs', dict(points=n, chunk=chunk, seed=42, **extra))['id']
+def submit(n: int, chunk: int, **extra: int) -> int:
+    return cast(int, api('/jobs', dict(points=n, chunk=chunk, seed=42, **extra))['id'])
 
 
-def wait(job, state, timeout=180):
+def wait(job: int, state: str, timeout: float = 180) -> dict[str, Any]:
     end = time.monotonic() + timeout
     while time.monotonic() < end:
-        row = api(f'/jobs/{job}')
+        row = cast(dict[str, Any], api(f'/jobs/{job}'))
         if row['state'] == state:
             return row
         if row['state'] in ('failed', 'cancelled', 'done'):
@@ -41,11 +45,11 @@ def wait(job, state, timeout=180):
     raise TimeoutError(job)
 
 
-def save(name, value):
+def save(name: str, value: object) -> None:
     (OUT / name).write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding='utf-8')
 
 
-def demo():
+def demo() -> None:
     workers = cmd('docker', 'compose', 'ps', '-q', 'worker').splitlines()
     assert len(workers) >= 3
     try:
@@ -55,19 +59,19 @@ def demo():
         assert e.code == 400
     job = submit(90_000_000, 30_000_000, slots=2)
     wait(job, 'running')
-    history = api(f'/jobs/{job}/attempts')
+    history = cast(list[dict[str, Any]], api(f'/jobs/{job}/attempts'))
     victim = next(a['worker'] for a in history if a['outcome'] == 'active')
     full_id = next(i for i in workers if i.startswith(victim))
     cmd('docker', 'kill', full_id)
     try:
         row = wait(job, 'done')
-        history = api(f'/jobs/{job}/attempts')
+        history = cast(list[dict[str, Any]], api(f'/jobs/{job}/attempts'))
         assert {'expired', 'done'} <= {a['outcome'] for a in history}
         assert len({a['worker'] for a in history}) >= 2
         for expired in (a for a in history if a['outcome'] == 'expired'):
             later = [a for a in history if a['part'] == expired['part'] and a['outcome'] == 'done']
             assert len(later) == 1 and later[0]['started'] >= expired['ended']
-        parts = api(f'/jobs/{job}/parts')
+        parts = cast(list[dict[str, Any]], api(f'/jobs/{job}/parts'))
         for i, p in enumerate(parts):
             seed = int.from_bytes(hashlib.sha256(f'42:{i}'.encode()).digest()[:8], 'big') >> 1
             rng = random.Random(seed)

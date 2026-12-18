@@ -1,22 +1,23 @@
 """Дымовой прогон стека: задача считается, цифры сходятся, убитый воркер задачу не теряет.
 
 Запускается против поднятого стека (`docker compose up -d --build --wait`).
-Это короткая версия `tests/demo.py`: без отмены, приоритетов и метрик,
+Это короткая версия `tests/integration/demo.py`: без отмены, приоритетов и метрик,
 но с проверкой, что части считаются независимо и что отказ воркера не
 теряет результат.
 """
 
 import hashlib
 import random
+from typing import Any, cast
 
-from tests.demo import api, cmd, submit, wait
+from tests.integration.demo import api, cmd, submit, wait
 
 
-def expected_hits(parts, seed):
+def expected_hits(parts: list[dict[str, Any]], seed: int) -> int:
     """Пересчёт частей по их seed: ответ обязан совпасть с числом задачи.
 
-    Тот же ключ, что и в `model.partition`, поэтому пересчёт независим от
-    кластера: если числа совпали, значит части считались верно.
+    Тот же ключ, что и в `mini_cluster.model.partition`, поэтому пересчёт
+    независим от кластера: если числа совпали, значит части считались верно.
     """
     total = 0
     for part in parts:
@@ -26,17 +27,17 @@ def expected_hits(parts, seed):
     return total
 
 
-def check_result(job):
+def check_result(job: int) -> dict[str, Any]:
     """Число задачи равно сумме частей и пересчёту по seed."""
     row = wait(job, 'done')
-    parts = api(f'/jobs/{job}/parts')
+    parts = cast(list[dict[str, Any]], api(f'/jobs/{job}/parts'))
     assert sum(p['points'] for p in parts) == row['points'], 'части не покрывают задачу'
     assert sum(p['hits'] for p in parts) == row['hits'], 'сумма частей разошлась с числом задачи'
     assert row['hits'] == expected_hits(parts, 42), 'пересчёт по seed разошёлся с числом задачи'
     return row
 
 
-def smoke():
+def smoke() -> None:
     assert api('/health')['healthy'], 'api не отвечает'
 
     # Обычная задача: части считаются независимо, сумма сходится.
@@ -48,12 +49,12 @@ def smoke():
     # ответом.
     job = submit(10_000_000, 10_000_000)
     wait(job, 'running')
-    history = api(f'/jobs/{job}/attempts')
+    history = cast(list[dict[str, Any]], api(f'/jobs/{job}/attempts'))
     victim = next(a['worker'] for a in history if a['outcome'] == 'active')
     container = next(c for c in cmd('docker', 'compose', 'ps', '-q', 'worker').splitlines() if c.startswith(victim))
     cmd('docker', 'kill', container)
     check_result(job)
-    history = api(f'/jobs/{job}/attempts')
+    history = cast(list[dict[str, Any]], api(f'/jobs/{job}/attempts'))
     assert 'expired' in {a['outcome'] for a in history}, 'просроченная попытка не зафиксирована'
     assert len({a['worker'] for a in history}) >= 2, 'задачу пересчитал тот же воркер'
     print('PASS: health, deterministic result, worker death does not lose the job', flush=True)
