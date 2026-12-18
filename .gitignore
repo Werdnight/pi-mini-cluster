@@ -1,6 +1,0 @@
-.env
-__pycache__/
-*.dump
-.venv/
-.ruff_cache/
-.uv-cache/

@@ -1,0 +1,162 @@
+# Мини-кластер вычислительных задач.
+# Повторяемое развёртывание: docker compose up -d --scale worker=N
+#
+# Все повторяющиеся блоки вынесены в x-* якоря и переиспользуются
+# через YAML-ссылки — дублирования строк в файле нет.
+
+name: mini-cluster
+
+# ---------------------------------------------------------------- общие элементы
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: ${LOG_MAX_SIZE:-10m}
+    max-file: ${LOG_MAX_FILE:-3}
+
+x-restart: &default-restart
+  restart: unless-stopped
+
+x-networks: &default-networks
+  - cluster
+
+# Окружение API и миграций (без дублирования в каждом сервисе).
+x-backend-environment: &backend-environment
+  DATABASE_URL: ${CLUSTER_DATABASE_URL}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  LOG_DIR: ${LOG_DIR:-/var/log/cluster}
+  LOG_MAX_BYTES: ${LOG_MAX_BYTES:-5242880}
+  LOG_BACKUP_COUNT: ${LOG_BACKUP_COUNT:-3}
+  MAX_ATTEMPTS: ${MAX_ATTEMPTS:-3}
+  DEFAULT_CHUNK_POINTS: ${DEFAULT_CHUNK_POINTS:-200000}
+  PRIORITY_AGING_SECONDS: ${PRIORITY_AGING_SECONDS:-30}
+  REAPER_INTERVAL_S: ${REAPER_INTERVAL_S:-3}
+  WORKER_HEARTBEAT_TIMEOUT_S: ${WORKER_HEARTBEAT_TIMEOUT_S:-12}
+
+# Окружение воркера = окружение API + его собственные параметры.
+x-worker-environment: &worker-environment
+  <<: *backend-environment
+  WORKER_ID: ${WORKER_ID:-}
+  WORKER_CPU_SLOTS: ${WORKER_CPU_SLOTS:-4}
+  WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-2}
+  WORKER_HEARTBEAT_INTERVAL_S: ${WORKER_HEARTBEAT_INTERVAL_S:-2}
+  WORKER_POLL_INTERVAL_S: ${WORKER_POLL_INTERVAL_S:-0.25}
+
+# Сборка backend переиспользуется тремя сервисами.
+x-backend-build: &backend-build
+  context: ./backend
+  dockerfile: Dockerfile
+
+# Общая «шапка» сервисов: сеть, логи докера с ротацией, рестарт.
+x-service-defaults: &service-defaults
+  networks: *default-networks
+  logging: *default-logging
+  <<: *default-restart
+
+# ------------------------------------------------------------------- сервисы
+services:
+  # ---------------------------------------------------------- PostgreSQL
+  db:
+    image: postgres:16-alpine
+    environment: &db-environment
+      POSTGRES_DB: ${POSTGRES_DB:-cluster_db}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Задайте POSTGRES_PASSWORD в .env}
+    volumes:
+      # постоянный том: данные переживают перезапуск и пересоздание контейнера
+      - pgdata:/var/lib/postgresql/data
+      - ./backend/initdb:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    <<: *service-defaults
+
+  # ---------------------------------------------------------- миграции
+  migrate:
+    build: *backend-build
+    image: mini-cluster-backend:local
+    command: ["python", "-m", "app.migrate"]
+    environment: *backend-environment
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+    networks: *default-networks
+    logging: *default-logging
+
+  # ---------------------------------------------------------- API
+  api:
+    build: *backend-build
+    image: mini-cluster-backend:local
+    command:
+      ["uvicorn", "app.api:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+    environment: *backend-environment
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "${API_PORT:-8000}:8000"
+    cpus: ${API_CPUS:-1.0}
+    mem_limit: ${API_MEM_LIMIT:-512m}
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+      start_period: 20s
+    <<: *service-defaults
+
+  # ---------------------------------------------------------- воркеры
+  # Масштабируется из .env:  just up  ->  --scale worker=WORKER_REPLICAS
+  worker:
+    build: *backend-build
+    image: mini-cluster-backend:local
+    command: ["python", "-m", "app.worker"]
+    environment: *worker-environment
+    depends_on:
+      api:
+        condition: service_healthy
+    cpus: ${WORKER_CPUS:-1.0}
+    mem_limit: ${WORKER_MEM_LIMIT:-512m}
+    stop_grace_period: 30s
+    <<: *service-defaults
+
+  # ---------------------------------------------------------- frontend + Caddy
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "${FRONTEND_PORT:-8080}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    <<: *service-defaults
+
+# ------------------------------------------------------------------- тома/сети
+volumes:
+  pgdata:
+    name: mini-cluster-pgdata
+
+networks:
+  cluster:
+    driver: bridge
+    name: mini-cluster-net
