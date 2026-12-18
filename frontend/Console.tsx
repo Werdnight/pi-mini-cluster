@@ -317,6 +317,7 @@ export default function Console({ preview }: { preview: boolean }) {
     }
   }, [minutes, filter, query, page, tab, id, demo]);
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
     if (auto) {
       const timer = setInterval(load, 3000);
