@@ -1,8 +1,8 @@
 {
   "queue_length": 0,
   "active_jobs": 0,
-  "mean_wait_seconds": "0.42196409523809523810",
-  "mean_runtime_seconds": "6.2776590476190476",
-  "retries": 2,
+  "mean_wait_seconds": "0.13939322727272727273",
+  "mean_runtime_seconds": "4.3098940000000000",
+  "retries": 8,
   "queued_parts": 0
 }
