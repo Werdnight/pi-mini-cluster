@@ -27,7 +27,7 @@ Linux/macOS: `test -f .env || (umask 077; echo "POSTGRES_PASSWORD=$(openssl rand
 
 Проверки описаны один раз — в `Justfile`, и конвейер только вызывает рецепты: `just style`, `just type`, `just test`, `just check-migrations`, `just smoke` значат одно и то же в терминале и в CI. Версии инструментов закреплены в `uv.lock` (`ruff 0.17.8`, `ty 1.5.0`), поэтому результат не зависит от того, что стоит на машине. `pre-commit` повторяет стиль и типы до пуша.
 
-`.github/workflows/ci.yml` — основной конвейер, стадии `check → test → build` и публикация:
+`.github/workflows/ci.yml` — конвейер, стадии `check → test → build` и публикация:
 
 | Задача | Стадия | Что делает |
 |---|---|---|
@@ -38,8 +38,6 @@ Linux/macOS: `test -f .env || (umask 077; echo "POSTGRES_PASSWORD=$(openssl rand
 | `stack` | test | живой стек: задача считается, сумма частей сходится с независимым пересчётом по seed, убитый воркер задачу не теряет; сверх того — проверка fencing внутри контейнера API |
 | `build` | build | оба образа собираются тем же Dockerfile, что и `docker compose build`, и никуда не публикуются: сломанный Dockerfile должен ломать проверку, а не следующее развёртывание |
 | `publish` | publish | образы `api` и `worker` публикуются в GHCR (`ghcr.io/werdnight/pi-mini-cluster/…`) из ветки `main` и только после всех проверок |
-
-`.gitlab-ci.yml` — тот же конвейер для GitLab: стадии `check → test → build`, образы собирает kaniko (общие раннеры не дают Docker), схема проверяется против сервиса Postgres. Разница одна: поднять живой стек в общих раннерах GitLab нельзя, поэтому сценарий отказа воркера проверяет GitHub Actions.
 
 Локально то же самое:
 

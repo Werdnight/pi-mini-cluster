@@ -199,6 +199,10 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      # Реестр требует имя в нижнем регистре, а владелец репозитория может
+      # быть написан с заглавной буквы.
+      - name: image name
+        run: echo "IMAGE=ghcr.io/$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_ENV"
       - name: api image
         uses: docker/build-push-action@v7.4.0
         with:
@@ -206,8 +210,8 @@ jobs:
           target: api
           push: true
           tags: |
-            ghcr.io/${{ github.repository }}/api:${{ github.sha }}
-            ghcr.io/${{ github.repository }}/api:latest
+            ${{ env.IMAGE }}/api:${{ github.sha }}
+            ${{ env.IMAGE }}/api:latest
       - name: worker image
         uses: docker/build-push-action@v7.4.0
         with:
@@ -215,5 +219,5 @@ jobs:
           target: worker
           push: true
           tags: |
-            ghcr.io/${{ github.repository }}/worker:${{ github.sha }}
-            ghcr.io/${{ github.repository }}/worker:latest
+            ${{ env.IMAGE }}/worker:${{ github.sha }}
+            ${{ env.IMAGE }}/worker:latest

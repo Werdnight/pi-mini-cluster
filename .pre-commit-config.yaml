@@ -10,10 +10,7 @@ repos:
       - id: check-added-large-files
         args: [--maxkb=1024]
       - id: detect-private-key
-      # `--unsafe`: .gitlab-ci.yml использует тег `!reference`, который обычный
-      # загрузчик YAML не понимает.
       - id: check-yaml
-        args: [--unsafe]
 
   - repo: local
     hooks:
