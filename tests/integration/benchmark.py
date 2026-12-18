@@ -70,7 +70,7 @@ def benchmark() -> list[Measurement]:
                 job = submit(24_000_000, 1_000_000)
                 row = wait(job, 'done')
                 seconds = time.perf_counter() - start
-                hits = row['hits']
+                hits = row['result']['hits']
                 if rep:
                     runs.append(seconds)
                     final = cgroup_counters(ids)

@@ -1,16 +1,128 @@
-worker-2  | worker=dc1078230569 job=23 part=312 attempt=314 free_slots=0
-worker-3  | worker=5fca8a2cb876 job=23 part=314 attempt=316 free_slots=0
-worker-3  | job=23 part=314 attempt=316 outcome=done
-worker-3  | worker=5fca8a2cb876 job=24 part=315 attempt=318 free_slots=1
-worker-3  | worker=5fca8a2cb876 job=24 part=317 attempt=320 free_slots=0
-worker-1  | worker=87ebcd8cad78 job=23 part=313 attempt=315 free_slots=0
-worker-1  | job=23 part=312 attempt=314 outcome=expired
-worker-1  | job=23 part=313 attempt=315 outcome=done
-worker-1  | worker=87ebcd8cad78 job=23 part=312 attempt=317 free_slots=0
-worker-1  | job=23 part=312 attempt=317 outcome=done
-worker-1  | worker=87ebcd8cad78 job=24 part=316 attempt=319 free_slots=1
-worker-1  | worker=87ebcd8cad78 job=24 part=318 attempt=321 free_slots=0
-worker-1  | worker=87ebcd8cad78 job=26 part=320 attempt=322 free_slots=0
-worker-1  | job=26 part=320 attempt=322 outcome=done
-worker-1  | worker=87ebcd8cad78 job=25 part=319 attempt=323 free_slots=1
-worker-1  | job=25 part=319 attempt=323 outcome=done
+worker-2  | worker=17f2198ed65b loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-2  | DETAIL:  Key (part)=(1) already exists.
+worker-2  | worker=17f2198ed65b loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-2  | DETAIL:  Key (part)=(1) already exists.
+worker-3  | worker=5a80a2ca7956 loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-3  | DETAIL:  Key (part)=(1) already exists.
+worker-3  | worker=5a80a2ca7956 loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-2  | worker=17f2198ed65b loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-2  | DETAIL:  Key (part)=(1) already exists.
+worker-2  | worker=17f2198ed65b loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-2  | DETAIL:  Key (part)=(1) already exists.
+worker-3  | DETAIL:  Key (part)=(1) already exists.
+worker-3  | worker=5a80a2ca7956 loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-3  | DETAIL:  Key (part)=(1) already exists.
+worker-1  | worker=92e54e7f192a loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-2  | worker=17f2198ed65b loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-3  | worker=5a80a2ca7956 loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-1  | DETAIL:  Key (part)=(1) already exists.
+worker-3  | DETAIL:  Key (part)=(1) already exists.
+worker-2  | DETAIL:  Key (part)=(1) already exists.
+worker-2  | worker=17f2198ed65b loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-2  | DETAIL:  Key (part)=(1) already exists.
+worker-2  | worker=17f2198ed65b loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-2  | DETAIL:  Key (part)=(1) already exists.
+worker-3  | worker=5a80a2ca7956 loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-2  | worker=17f2198ed65b loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-1  | worker=92e54e7f192a loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-3  | DETAIL:  Key (part)=(1) already exists.
+worker-2  | DETAIL:  Key (part)=(1) already exists.
+worker-1  | DETAIL:  Key (part)=(1) already exists.
+worker-2  | worker=17f2198ed65b loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-2  | DETAIL:  Key (part)=(1) already exists.
+worker-1  | worker=92e54e7f192a loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-1  | DETAIL:  Key (part)=(1) already exists.
+worker-1  | worker=92e54e7f192a loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-3  | worker=5a80a2ca7956 loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-2  | worker=17f2198ed65b loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-3  | DETAIL:  Key (part)=(1) already exists.
+worker-3  | worker=5a80a2ca7956 loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-3  | DETAIL:  Key (part)=(1) already exists.
+worker-2  | DETAIL:  Key (part)=(1) already exists.
+worker-3  | worker=5a80a2ca7956 loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-2  | worker=17f2198ed65b loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-2  | DETAIL:  Key (part)=(1) already exists.
+worker-3  | DETAIL:  Key (part)=(1) already exists.
+worker-3  | worker=5a80a2ca7956 loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-3  | DETAIL:  Key (part)=(1) already exists.
+worker-2  | worker=17f2198ed65b loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-3  | worker=5a80a2ca7956 loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-3  | DETAIL:  Key (part)=(1) already exists.
+worker-3  | worker=5a80a2ca7956 loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-1  | DETAIL:  Key (part)=(1) already exists.
+worker-1  | worker=92e54e7f192a loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-1  | DETAIL:  Key (part)=(1) already exists.
+worker-3  | DETAIL:  Key (part)=(1) already exists.
+worker-3  | worker=5a80a2ca7956 loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-3  | DETAIL:  Key (part)=(1) already exists.
+worker-2  | DETAIL:  Key (part)=(1) already exists.
+worker-2  | worker=17f2198ed65b loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-2  | DETAIL:  Key (part)=(1) already exists.
+worker-2  | worker=17f2198ed65b loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-3  | worker=5a80a2ca7956 loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-3  | DETAIL:  Key (part)=(1) already exists.
+worker-2  | DETAIL:  Key (part)=(1) already exists.
+worker-3  | worker=5a80a2ca7956 loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-2  | worker=17f2198ed65b loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-1  | worker=92e54e7f192a loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-1  | DETAIL:  Key (part)=(1) already exists.
+worker-1  | worker=92e54e7f192a loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-2  | DETAIL:  Key (part)=(1) already exists.
+worker-1  | DETAIL:  Key (part)=(1) already exists.
+worker-1  | worker=92e54e7f192a loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-1  | DETAIL:  Key (part)=(1) already exists.
+worker-3  | DETAIL:  Key (part)=(1) already exists.
+worker-3  | worker=5a80a2ca7956 loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-1  | worker=92e54e7f192a loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-1  | DETAIL:  Key (part)=(1) already exists.
+worker-2  | worker=17f2198ed65b job=9 part=8 attempt=52 kind=part free_slots=1
+worker-2  | job=9 part=8 attempt=52 kind=part outcome=done
+worker-1  | worker=92e54e7f192a loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-2  | job=10 part=11 attempt=56 kind=part outcome=expired
+worker-1  | DETAIL:  Key (part)=(1) already exists.
+worker-2  | worker=17f2198ed65b job=10 part=12 attempt=58 kind=finalize free_slots=1
+worker-1  | worker=92e54e7f192a loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-1  | DETAIL:  Key (part)=(1) already exists.
+worker-2  | job=10 part=12 attempt=58 kind=finalize outcome=done
+worker-2  | worker=17f2198ed65b job=12 part=16 attempt=64 kind=part free_slots=0
+worker-2  | job=12 part=16 attempt=64 kind=part outcome=done
+worker-1  | worker=92e54e7f192a loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-1  | DETAIL:  Key (part)=(1) already exists.
+worker-2  | worker=17f2198ed65b job=13 part=19 attempt=68 kind=part free_slots=1
+worker-1  | worker=92e54e7f192a loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-1  | DETAIL:  Key (part)=(1) already exists.
+worker-1  | worker=92e54e7f192a loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-1  | DETAIL:  Key (part)=(1) already exists.
+worker-1  | worker=92e54e7f192a loop error: UniqueViolation: duplicate key value violates unique constraint "one_active_attempt"
+worker-1  | DETAIL:  Key (part)=(1) already exists.
+worker-1  | worker=92e54e7f192a job=8 part=6 attempt=54 kind=finalize free_slots=1
+worker-1  | worker=92e54e7f192a job=9 part=10 attempt=55 kind=finalize free_slots=0
+worker-1  | job=8 part=6 attempt=54 kind=finalize outcome=done
+worker-1  | job=9 part=10 attempt=55 kind=finalize outcome=done
+worker-1  | worker=92e54e7f192a job=10 part=11 attempt=56 kind=part free_slots=1
+worker-1  | worker=92e54e7f192a job=12 part=15 attempt=63 kind=part free_slots=0
+worker-1  | job=12 part=14 attempt=62 kind=part outcome=expired
+worker-1  | job=12 part=15 attempt=63 kind=part outcome=done
+worker-3  | DETAIL:  Key (part)=(1) already exists.
+worker-1  | worker=92e54e7f192a job=12 part=14 attempt=65 kind=part free_slots=0
+worker-3  | job=8 part=1 attempt=1 kind=part outcome=expired
+worker-1  | job=12 part=14 attempt=65 kind=part outcome=done
+worker-1  | worker=92e54e7f192a job=12 part=17 attempt=66 kind=finalize free_slots=0
+worker-1  | job=12 part=17 attempt=66 kind=finalize outcome=done
+worker-1  | worker=92e54e7f192a job=13 part=18 attempt=67 kind=part free_slots=1
+worker-1  | worker=92e54e7f192a job=15 part=25 attempt=69 kind=part free_slots=0
+worker-1  | job=15 part=25 attempt=69 kind=part outcome=done
+worker-1  | worker=92e54e7f192a job=15 part=26 attempt=70 kind=finalize free_slots=0
+worker-3  | worker=5a80a2ca7956 job=8 part=1 attempt=51 kind=part free_slots=1
+worker-3  | worker=5a80a2ca7956 job=9 part=9 attempt=53 kind=part free_slots=0
+worker-3  | job=8 part=1 attempt=51 kind=part outcome=done
+worker-1  | job=15 part=26 attempt=70 kind=finalize outcome=done
+worker-1  | worker=92e54e7f192a job=14 part=23 attempt=71 kind=part free_slots=1
+worker-1  | job=14 part=23 attempt=71 kind=part outcome=done
+worker-1  | worker=92e54e7f192a job=14 part=24 attempt=72 kind=finalize free_slots=1
+worker-1  | job=14 part=24 attempt=72 kind=finalize outcome=done
+worker-3  | job=9 part=9 attempt=53 kind=part outcome=done
+worker-3  | worker=5a80a2ca7956 loop error: LookupError: запрос не вернул ни одной строки
+worker-3  | worker=5a80a2ca7956 job=10 part=11 attempt=57 kind=part free_slots=1
+worker-3  | job=10 part=11 attempt=57 kind=part outcome=done
+worker-3  | worker=5a80a2ca7956 job=12 part=14 attempt=62 kind=part free_slots=0

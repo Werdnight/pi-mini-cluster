@@ -70,16 +70,21 @@ def main() -> None:
             f'Empty target verified: {target}\nSource (jobs, parts, attempts):\n{before}\nRestored:\n{after}\n',
             encoding='utf-8',
         )
-        claim = (cluster_db.QUERIES / 'claim.sql').read_text(encoding='utf-8').replace('%s', '2').strip()
+        claim_sql = (cluster_db.QUERIES / 'claim.sql').read_text(encoding='utf-8').strip()
+        claim = claim_sql.replace('%s', "ARRAY['monte_carlo@1']", 1).replace('%s', '2', 1)
         index_sql = (cluster_db.MIGRATIONS / '002_queue_index.sql').read_text(encoding='utf-8')
         plans = sql(
             target,
             """BEGIN;
           TRUNCATE attempts,parts,jobs RESTART IDENTITY;
-          INSERT INTO jobs(points,seed,chunk,priority,slots,rank_key,state,hits)
-          SELECT 100,i,100,i%10,1,i-10*(i%10),CASE WHEN i%1000=0 THEN 'queued' ELSE 'done' END,
-          CASE WHEN i%1000<>0 THEN 78 END FROM generate_series(1,100000) i;
-          INSERT INTO parts(job,ordinal,points,seed,state,hits) SELECT id,0,100,seed,state,hits FROM jobs;
+          INSERT INTO jobs(task,params,priority,slots,rank_key,state,result)
+          SELECT 'monte_carlo@1','{}'::jsonb,i%10,1,i-10*(i%10),
+          CASE WHEN i%1000=0 THEN 'queued' ELSE 'done' END,
+          CASE WHEN i%1000<>0 THEN '{"hits":78}'::jsonb END FROM generate_series(1,100000) i;
+          INSERT INTO parts(job,ordinal,kind,payload,state,result)
+          SELECT id,0,'part','{"points":100,"seed":1}'::jsonb,
+          CASE WHEN state='queued' THEN 'queued' ELSE 'done' END,
+          CASE WHEN state='done' THEN '{"hits":78}'::jsonb END FROM jobs;
           ANALYZE jobs; ANALYZE parts; DROP INDEX ready_jobs;
           SELECT 'BEFORE'; EXPLAIN (ANALYZE,BUFFERS) """
             + claim
