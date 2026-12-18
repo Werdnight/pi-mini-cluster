@@ -1,4 +1,5 @@
 import unittest
+
 from core import Pi
 
 
@@ -14,9 +15,7 @@ class ProtocolTests(unittest.TestCase):
         self.assertEqual(fn.merge(outputs)["points"], 103)
 
     def test_weighted(self):
-        self.assertEqual(
-            Pi().merge([dict(hits=1, points=1), dict(hits=0, points=3)])["pi"], 1.0
-        )
+        self.assertEqual(Pi().merge([dict(hits=1, points=1), dict(hits=0, points=3)])["pi"], 1.0)
 
     def test_invalid(self):
         for n in (0, -1, True, 1.4, "20", 2):

@@ -1,24 +1,19 @@
 """Integration checks for a newly created, dedicated PostgreSQL database."""
 
 import asyncio
-from core import cfg, Pi
-from api import app, lifespan, Submit, submit, cancel, detail
+
+from api import Submit, app, cancel, detail, lifespan, submit
+from core import Pi, cfg
 from migrate import migrate
 from scheduler import claim, finish, recover
 
 
 async def enqueue(priority):
-    return await submit(
-        Submit(params={"points": 1000, "seed": 42}, parts=1, slots=2, priority=priority)
-    )
+    return await submit(Submit(params={"points": 1000, "seed": 42}, parts=1, slots=2, priority=priority))
 
 
 async def main():
-    assert (
-        cfg.database_url.endswith("/orbit_checks")
-        and cfg.cpu_slots >= 2
-        and cfg.max_tries >= 2
-    )
+    assert cfg.database_url.endswith("/orbit_checks") and cfg.cpu_slots >= 2 and cfg.max_tries >= 2
     await migrate()
     async with lifespan(app):
         repo = app.state.repo

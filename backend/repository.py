@@ -1,7 +1,7 @@
 """PostgreSQL repository for ClusterFlow."""
 
 import json
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -18,9 +18,7 @@ JOB = "select j.*,(select count(output) from pieces where job=j.id) completed fr
 
 
 async def codecs(connection: asyncpg.Connection) -> None:
-    await connection.set_type_codec(
-        "jsonb", encoder=json.dumps, decoder=json.loads, schema="pg_catalog"
-    )
+    await connection.set_type_codec("jsonb", encoder=json.dumps, decoder=json.loads, schema="pg_catalog")
 
 
 def pool() -> asyncpg.Pool:
@@ -40,17 +38,19 @@ class Repository:
         *,
         isolation: str | None = None,
         readonly: bool = False,
-    ) -> AsyncIterator["Repository"]:
+    ) -> AsyncGenerator["Repository", None]:
         if self._conn is not None:
             async with self._conn.transaction(isolation=isolation, readonly=readonly):
                 yield self
             return
-        async with self._pool.acquire() as connection:
-            async with connection.transaction(isolation=isolation, readonly=readonly):
-                yield Repository(self._pool, connection)
+        async with (
+            self._pool.acquire() as connection,
+            connection.transaction(isolation=isolation, readonly=readonly),
+        ):
+            yield Repository(self._pool, connection)
 
     @asynccontextmanager
-    async def _db(self) -> AsyncIterator[asyncpg.Connection]:
+    async def _db(self) -> AsyncGenerator[asyncpg.Connection, None]:
         if self._conn is not None:
             yield self._conn
             return
@@ -83,9 +83,7 @@ class Repository:
             await tx._execute("select pg_advisory_xact_lock(941234)")
             await tx._execute("create table if not exists versions(name text primary key)")
             for path in sorted(MIGRATIONS.glob("*.sql")):
-                exists = await tx._fetchval(
-                    "select exists(select from versions where name=$1)", path.name
-                )
+                exists = await tx._fetchval("select exists(select from versions where name=$1)", path.name)
                 if not exists:
                     await tx._execute(path.read_text())
                     await tx._execute("insert into versions values ($1)", path.name)
@@ -94,6 +92,10 @@ class Repository:
 
     async def ready(self) -> int:
         return await self._fetchval("select count(*) from versions")
+
+    async def migration_names(self) -> list[str]:
+        rows = await self._fetch("select name from versions order by name")
+        return [row["name"] for row in rows]
 
     async def submit_job(
         self,
@@ -146,12 +148,8 @@ class Repository:
             job = await tx._fetchrow(JOB + "where id=$1", job_id)
             if not job:
                 return None
-            attempts = await tx._fetch(
-                "select * from attempts where job=$1 order by started desc", job_id
-            )
-            pieces = await tx._fetch(
-                "select * from pieces where job=$1 order by idx", job_id
-            )
+            attempts = await tx._fetch("select * from attempts where job=$1 order by started desc", job_id)
+            pieces = await tx._fetch("select * from pieces where job=$1 order by idx", job_id)
             return job, [dict(r) for r in attempts], [dict(r) for r in pieces]
 
     async def lock_active_job(self, job_id: int) -> int | None:
@@ -161,16 +159,12 @@ class Repository:
         )
 
     async def stop_job(self, job_id: int, state: str = "cancelled") -> None:
-        await self._execute(
-            "update jobs set state=$2,ended=clock_timestamp() where id=$1", job_id, state
-        )
+        await self._execute("update jobs set state=$2,ended=clock_timestamp() where id=$1", job_id, state)
         await self._execute(
             "update attempts set outcome='cancelled',ended=clock_timestamp() where job=$1 and ended is null",
             job_id,
         )
-        await self._execute(
-            "update pieces set active=false where job=$1 and active", job_id
-        )
+        await self._execute("update pieces set active=false where job=$1 and active", job_id)
 
     async def summary(
         self,
@@ -184,6 +178,7 @@ class Repository:
                 coalesce(avg(extract(epoch from started-created)),0) wait,
                 coalesce(avg(extract(epoch from ended-started)),0) duration,
                 (select count(*) from attempts where token>1) retries from jobs""")
+            assert counts is not None
             workers = await tx._fetch(
                 """select w.*,heartbeat>now()-$1*interval '1 second' online,
                 coalesce(sum(j.slots) filter(where a.ended is null and a.expires>now()),0) used,
@@ -209,12 +204,14 @@ class Repository:
         return await self._fetchrow(CLAIM, cpu_slots)
 
     async def reserve_piece(self, job_id: int) -> asyncpg.Record:
-        return await self._fetchrow(
+        piece = await self._fetchrow(
             """update pieces set active=true,tries=tries+1 where job=$1 and idx=(
             select idx from pieces where job=$1 and output is null and not active order by idx limit 1)
             returning idx,input,tries""",
             job_id,
         )
+        assert piece is not None
+        return piece
 
     async def mark_job_running(self, job_id: int) -> None:
         await self._execute(
@@ -241,9 +238,7 @@ class Repository:
         )
 
     async def lock_running_job(self, job_id: int) -> str | None:
-        return await self._fetchval(
-            "select kind from jobs where id=$1 and state='running' for update", job_id
-        )
+        return await self._fetchval("select kind from jobs where id=$1 and state='running' for update", job_id)
 
     async def lock_attempt(self, job_id: int, idx: int, token: int) -> bool | None:
         return await self._fetchval(
@@ -270,20 +265,14 @@ class Repository:
         )
 
     async def has_pending_pieces(self, job_id: int) -> bool:
-        return await self._fetchval(
-            "select exists(select from pieces where job=$1 and output is null)", job_id
-        )
+        return await self._fetchval("select exists(select from pieces where job=$1 and output is null)", job_id)
 
     async def piece_outputs(self, job_id: int) -> list[Any]:
-        rows = await self._fetch(
-            "select output from pieces where job=$1 order by idx", job_id
-        )
+        rows = await self._fetch("select output from pieces where job=$1 order by idx", job_id)
         return [row["output"] for row in rows]
 
     async def clear_piece_output(self, job_id: int, idx: int) -> None:
-        await self._execute(
-            "update pieces set output=null where job=$1 and idx=$2", job_id, idx
-        )
+        await self._execute("update pieces set output=null where job=$1 and idx=$2", job_id, idx)
 
     async def complete_job(self, job_id: int, result: dict[str, Any]) -> None:
         await self._execute(
@@ -311,19 +300,13 @@ class Repository:
         )
 
     async def expired_attempts(self) -> list[asyncpg.Record]:
-        return await self._fetch(
-            "select job,idx,token from attempts where ended is null and expires<=now() limit 100"
-        )
+        return await self._fetch("select job,idx,token from attempts where ended is null and expires<=now() limit 100")
 
     async def register_worker(self, worker: str, capacity: int) -> None:
-        await self._execute(
-            "insert into workers(id,capacity) values($1,$2)", worker, capacity
-        )
+        await self._execute("insert into workers(id,capacity) values($1,$2)", worker, capacity)
 
     async def heartbeat_worker(self, worker: str) -> None:
-        await self._execute(
-            "update workers set heartbeat=now() where id=$1", worker
-        )
+        await self._execute("update workers set heartbeat=now() where id=$1", worker)
 
     async def extend_leases(self, worker: str, lease: int) -> None:
         await self._execute(
@@ -347,6 +330,4 @@ class Repository:
         )
 
     async def count_active_workers(self) -> int:
-        return await self._fetchval(
-            "select count(distinct worker) from attempts where ended is null"
-        )
+        return await self._fetchval("select count(distinct worker) from attempts where ended is null")

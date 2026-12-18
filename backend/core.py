@@ -1,7 +1,8 @@
 import logging
-from typing import Protocol, Any
+from typing import Any, Protocol
+
 import numpy as np
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 

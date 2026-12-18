@@ -1,18 +1,20 @@
 """Integration tests. Run only on a dedicated database with no external workers."""
 
-import asyncio, sys, os, time, signal, statistics
+import asyncio
+import os
+import signal
+import statistics
+import sys
+import time
 from pathlib import Path
-from api import app, lifespan, submit, Submit, cancel, summary, detail
-from scheduler import finish
+
+from api import Submit, app, cancel, detail, lifespan, submit, summary
 from migrate import migrate
+from scheduler import finish
 
 
 async def create(n, slots=1, priority=1):
-    return await submit(
-        Submit(
-            params={"points": n, "seed": 42}, parts=24, slots=slots, priority=priority
-        )
-    )
+    return await submit(Submit(params={"points": n, "seed": 42}, parts=24, slots=slots, priority=priority))
 
 
 async def wait(job):

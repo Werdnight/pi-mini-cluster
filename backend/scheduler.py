@@ -1,4 +1,4 @@
-from core import cfg, log, TASKS
+from core import TASKS, cfg, log
 from repository import Repository
 
 
@@ -41,16 +41,15 @@ async def finish(repo: Repository, job: int, idx: int, token: int, output=None, 
         if state != "done":
             output = None
         await tx.release_piece(job, idx, token, output)
-        if state == "done":
-            if not await tx.has_pending_pieces(job):
-                outputs = await tx.piece_outputs(job)
-                try:
-                    result = TASKS[kind].merge(outputs)
-                except Exception as exc:
-                    state, error = "failed", str(exc)
-                    await tx.clear_piece_output(job, idx)
-                else:
-                    await tx.complete_job(job, result)
+        if state == "done" and not await tx.has_pending_pieces(job):
+            outputs = await tx.piece_outputs(job)
+            try:
+                result = TASKS[kind].merge(outputs)
+            except Exception as exc:
+                state, error = "failed", str(exc)
+                await tx.clear_piece_output(job, idx)
+            else:
+                await tx.complete_job(job, result)
         await tx.finish_attempt(job, idx, token, state, error)
         log.info("job=%s part=%s attempt=%s %s %s", job, idx, token, state, error or "")
         if state != "done" and token >= cfg.max_tries:

@@ -1,9 +1,11 @@
-from typing import Annotated
 from contextlib import asynccontextmanager
 from datetime import datetime
+from typing import Annotated
+
 from fastapi import FastAPI, HTTPException, Query
-from pydantic import BaseModel, Field, ValidationError, ConfigDict
-from core import cfg, TASKS, log, Data
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+from core import TASKS, Data, cfg, log
 from repository import Repository, pool
 from scheduler import stop
 
