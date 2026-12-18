@@ -1,0 +1,109 @@
+stages:
+  - check
+  - test
+  - build
+
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+
+variables:
+  JUST_VERSION: "1.58.0"
+  # Версия uv тоже закреплена: «плавающая» однажды соберёт проект иначе, чем
+  # он проверен локально.
+  UV_VERSION: "0.13.6"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  UV_CACHE_DIR: "$CI_PROJECT_DIR/.uv-cache"
+
+# `format` is a local, mutating command and is deliberately not run here.
+.just:
+  interruptible: true
+  before_script:
+    - apt-get update -qq
+    - apt-get install --yes --no-install-recommends curl ca-certificates
+    - curl --silent --show-error --fail --location --retry 3 --retry-all-errors --retry-max-time 300 --connect-timeout 10 "https://github.com/casey/just/releases/download/${JUST_VERSION}/just-${JUST_VERSION}-x86_64-unknown-linux-musl.tar.gz" --output /tmp/just.tar.gz
+    - tar --extract --gzip --file /tmp/just.tar.gz --directory /usr/local/bin just
+    - chmod +x /usr/local/bin/just
+
+# The same interpreter the image runs: CI type-checks the code the container
+# actually executes.
+.base:
+  extends: .just
+  image: python:3.12-bookworm
+  cache:
+    key: "uv-$CI_COMMIT_REF_SLUG"
+    fallback_keys:
+      - "uv-$CI_DEFAULT_BRANCH"
+    paths:
+      - .uv-cache/
+  before_script:
+    - !reference [.just, before_script]
+    - pip install --no-cache-dir "uv==${UV_VERSION}"
+    - uv sync --locked
+
+check:style:
+  extends: .base
+  stage: check
+  script:
+    - just style
+
+check:type:
+  extends: .base
+  stage: check
+  script:
+    - just type
+
+test:unit:
+  extends: .base
+  stage: test
+  script:
+    - just test
+
+# The schema on the database the stack actually runs on. The unit tests know
+# nothing about the schema, and only the server itself decides whether a
+# CHECK, a foreign key or a partial index holds.
+test:migrations:
+  extends: .base
+  stage: test
+  services:
+    - name: postgres:17-alpine
+      alias: postgres
+  variables:
+    POSTGRES_DB: cluster
+    POSTGRES_USER: cluster
+    POSTGRES_PASSWORD: cluster
+    # Read by psycopg through the standard PG* variables. The database is a
+    # throwaway service of this job, so nothing here is a secret.
+    PGHOST: postgres
+    PGPORT: "5432"
+    PGDATABASE: cluster
+    PGUSER: cluster
+    PGPASSWORD: cluster
+  script:
+    - just check-migrations
+
+# Both images are built exactly as `docker compose build` builds them and are
+# thrown away: nothing is pushed, so a broken Dockerfile or lockfile fails the
+# merge request instead of the next deployment.
+#
+# kaniko builds without a Docker daemon: the shared runners are not
+# privileged, so docker-in-docker cannot start there (`mount: permission
+# denied`), and buildah needs CAP_SYS_ADMIN they do not grant either. The
+# `-debug` tag carries the busybox shell GitLab needs to run `script`.
+.image:
+  stage: build
+  image:
+    name: gcr.io/kaniko-project/executor:v1.23.2-debug
+    entrypoint: [""]
+  interruptible: true
+
+image:api:
+  extends: .image
+  script:
+    - /kaniko/executor --context "$CI_PROJECT_DIR" --dockerfile "$CI_PROJECT_DIR/Dockerfile" --target api --no-push
+
+image:worker:
+  extends: .image
+  script:
+    - /kaniko/executor --context "$CI_PROJECT_DIR" --dockerfile "$CI_PROJECT_DIR/Dockerfile" --target worker --no-push

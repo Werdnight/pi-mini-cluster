@@ -1,17 +1,18 @@
 """Run from the project directory against a disposable Compose deployment."""
+
+import hashlib
 import json
 import os
-from pathlib import Path
 import random
 import subprocess
 import time
-import urllib.request
 import urllib.error
-import hashlib
+import urllib.request
+from pathlib import Path
 
 OUT = Path('evidence')
 OUT.mkdir(exist_ok=True)
-BASE = 'http://127.0.0.1:'+os.getenv('API_PORT','18763')
+BASE = 'http://127.0.0.1:' + os.getenv('API_PORT', '18763')
 
 
 def cmd(*args, **kw):
@@ -19,84 +20,85 @@ def cmd(*args, **kw):
 
 
 def api(path, body=None, method=None):
-    req = urllib.request.Request(BASE+path, None if body is None else json.dumps(body).encode(),method=method)
-    with urllib.request.urlopen(req,timeout=10) as r:
+    req = urllib.request.Request(BASE + path, None if body is None else json.dumps(body).encode(), method=method)
+    with urllib.request.urlopen(req, timeout=10) as r:
         return json.load(r)
 
 
 def submit(n, chunk, **extra):
-    return api('/jobs',dict(points=n,chunk=chunk,seed=42,**extra))['id']
+    return api('/jobs', dict(points=n, chunk=chunk, seed=42, **extra))['id']
 
 
 def wait(job, state, timeout=180):
-    end = time.monotonic()+timeout
-    while time.monotonic()<end:
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
         row = api(f'/jobs/{job}')
-        if row['state']==state:
+        if row['state'] == state:
             return row
-        if row['state'] in ('failed','cancelled','done'):
+        if row['state'] in ('failed', 'cancelled', 'done'):
             raise AssertionError(row)
-        time.sleep(.15)
+        time.sleep(0.15)
     raise TimeoutError(job)
 
 
 def save(name, value):
-    (OUT/name).write_text(json.dumps(value,ensure_ascii=False,indent=2),encoding='utf-8')
+    (OUT / name).write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding='utf-8')
 
 
 def demo():
-    workers = cmd('docker','compose','ps','-q','worker').splitlines()
-    assert len(workers)>=3
+    workers = cmd('docker', 'compose', 'ps', '-q', 'worker').splitlines()
+    assert len(workers) >= 3
     try:
-        api('/jobs',{'points':-1,'seed':42})
+        api('/jobs', {'points': -1, 'seed': 42})
         raise AssertionError('invalid input accepted')
     except urllib.error.HTTPError as e:
-        assert e.code==400
-    job = submit(90_000_000,30_000_000,slots=2)
-    wait(job,'running')
+        assert e.code == 400
+    job = submit(90_000_000, 30_000_000, slots=2)
+    wait(job, 'running')
     history = api(f'/jobs/{job}/attempts')
-    victim = next(a['worker'] for a in history if a['outcome']=='active')
+    victim = next(a['worker'] for a in history if a['outcome'] == 'active')
     full_id = next(i for i in workers if i.startswith(victim))
-    cmd('docker','kill',full_id)
+    cmd('docker', 'kill', full_id)
     try:
-        row = wait(job,'done')
+        row = wait(job, 'done')
         history = api(f'/jobs/{job}/attempts')
-        assert {'expired','done'} <= {a['outcome'] for a in history}
-        assert len({a['worker'] for a in history})>=2
-        for expired in (a for a in history if a['outcome']=='expired'):
-            later = [a for a in history if a['part']==expired['part'] and a['outcome']=='done']
-            assert len(later)==1 and later[0]['started']>=expired['ended']
+        assert {'expired', 'done'} <= {a['outcome'] for a in history}
+        assert len({a['worker'] for a in history}) >= 2
+        for expired in (a for a in history if a['outcome'] == 'expired'):
+            later = [a for a in history if a['part'] == expired['part'] and a['outcome'] == 'done']
+            assert len(later) == 1 and later[0]['started'] >= expired['ended']
         parts = api(f'/jobs/{job}/parts')
-        for i,p in enumerate(parts):
-            seed = int.from_bytes(hashlib.sha256(f'42:{i}'.encode()).digest()[:8],'big')>>1
+        for i, p in enumerate(parts):
+            seed = int.from_bytes(hashlib.sha256(f'42:{i}'.encode()).digest()[:8], 'big') >> 1
             rng = random.Random(seed)
-            expected = sum(rng.random()**2 + rng.random()**2 <= 1 for _ in range(p['points']))
-            assert p['hits']==expected
-        assert sum(p['hits'] for p in parts)==row['hits'] and sum(p['points'] for p in parts)==row['points']
-        save('failure.json',dict(job=row,parts=parts,attempts=history,killed=victim))
+            expected = sum(rng.random() ** 2 + rng.random() ** 2 <= 1 for _ in range(p['points']))
+            assert p['hits'] == expected
+        assert sum(p['hits'] for p in parts) == row['hits'] and sum(p['points'] for p in parts) == row['points']
+        save('failure.json', dict(job=row, parts=parts, attempts=history, killed=victim))
     finally:
-        cmd('docker','start',full_id)
-    other = submit(400_000_000,100_000_000)
-    wait(other,'running')
-    assert api(f'/jobs/{other}',method='DELETE')['state']=='cancelled'
+        cmd('docker', 'start', full_id)
+    other = submit(400_000_000, 100_000_000)
+    wait(other, 'running')
+    assert api(f'/jobs/{other}', method='DELETE')['state'] == 'cancelled'
     assert api(f'/jobs/{other}')['pi'] is None
-    save('cancel.json',api(f'/jobs/{other}/attempts'))
-    cmd('docker','compose','stop','worker')
+    save('cancel.json', api(f'/jobs/{other}/attempts'))
+    cmd('docker', 'compose', 'stop', 'worker')
     try:
-        low=submit(1_000_000,1_000_000,priority=0)
-        high=submit(1_000_000,1_000_000,priority=9,slots=2)
-        pending=submit(50,50)
-        assert api(f'/jobs/{pending}',method='DELETE')['state']=='cancelled'
-        cmd('docker','start',workers[0])
-        h=wait(high,'done'); l=wait(low,'done')
-        assert h['started']<=l['started']
-        save('priority.json',dict(high=h,low=l,cancelled=api(f'/jobs/{pending}')))
+        low = submit(1_000_000, 1_000_000, priority=0)
+        high = submit(1_000_000, 1_000_000, priority=9, slots=2)
+        pending = submit(50, 50)
+        assert api(f'/jobs/{pending}', method='DELETE')['state'] == 'cancelled'
+        cmd('docker', 'start', workers[0])
+        h = wait(high, 'done')
+        low_row = wait(low, 'done')
+        assert h['started'] <= low_row['started']
+        save('priority.json', dict(high=h, low=low_row, cancelled=api(f'/jobs/{pending}')))
     finally:
-        cmd('docker','compose','start','worker')
-    save('metrics.json',api('/metrics'))
-    (OUT/'failure.log').write_text(cmd('docker','compose','logs','--no-color','worker'),encoding='utf-8')
-    print('PASS: invalid input, failover, deterministic aggregation, cancellation, priority',flush=True)
+        cmd('docker', 'compose', 'start', 'worker')
+    save('metrics.json', api('/metrics'))
+    (OUT / 'failure.log').write_text(cmd('docker', 'compose', 'logs', '--no-color', 'worker'), encoding='utf-8')
+    print('PASS: invalid input, failover, deterministic aggregation, cancellation, priority', flush=True)
 
 
-if __name__=='__main__':
+if __name__ == '__main__':
     demo()

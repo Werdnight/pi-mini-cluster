@@ -1,0 +1,4 @@
+# Line endings are normalised: the repository is checked out and built on
+# Linux, and a CRLF in a script breaks its shebang. Windows working copies get
+# LF too, so what is checked is what the container runs.
+* text=auto eol=lf

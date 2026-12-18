@@ -1,0 +1,44 @@
+# Инструменты приходят из зафиксированной группы `dev` в pyproject.toml, а не
+# из `uvx`: «плавающая» версия однажды сломает проверку в день, когда
+# репозиторий не менялся.
+
+# Стиль: линтер и форматтер, оба из lock-файла.
+style:
+    uv run ruff check . && uv run ruff format --check .
+
+# Типы: интерпретатор 3.12 — тот же, что в образе.
+type:
+    uv run ty check .
+
+# Юнит-тесты: разбиение на части и проверка входных данных, без базы.
+test:
+    uv run python -m unittest discover -s tests -v
+
+# Локальный форматтер: то, что `style` проверяет.
+format:
+    uv run ruff check . --fix && uv run ruff format .
+
+# --- стек ---
+
+build:
+    docker compose build
+
+up:
+    docker compose up -d --wait
+
+down:
+    docker compose down
+
+# Полный сценарий защиты: отказ воркера, отмена, приоритеты, метрики.
+demo:
+    uv run python -m tests.demo
+
+# Дымовой прогон стека: задача считается, цифры сходятся, убитый воркер не
+# теряет задачу.
+smoke:
+    uv run python -m tests.smoke
+
+# Схема на настоящем Postgres: миграции применяются, ограничения держат,
+# повторное применение ничего не ломает.
+check-migrations:
+    uv run python -m tests.migrations

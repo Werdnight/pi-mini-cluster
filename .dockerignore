@@ -1,5 +1,8 @@
 .git
 .env
+.venv
+.ruff_cache
+.uv-cache
 evidence
 __pycache__
 *.dump

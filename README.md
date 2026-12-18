@@ -23,6 +23,33 @@ Linux/macOS: `test -f .env || (umask 077; echo "POSTGRES_PASSWORD=$(openssl rand
 
 `points` (1…10¹⁰) и `seed` (0…2⁶³−1) обязательны. Необязательные целые: `chunk` (размер части 1…10⁹, по умолчанию 10⁶, максимум 10 000 частей), `priority` (0…9, по умолчанию 0), `slots` (1…`WORKER_SLOTS`, по умолчанию 1). Для ошибки параметров возвращается HTTP 400; для отсутствующей задачи — 404. `DELETE /jobs/<id>` отменяет задачу; повторный вызов для терминального состояния возвращает это состояние. API доступен только на loopback, база — только внутри сети Compose. `.env.example` перечисляет настройки. При смене `API_PORT` поменяйте адрес и задайте `$env:API_PORT` перед испытаниями.
 
+## Конвейер CI/CD
+
+Проверки описаны один раз — в `Justfile`, и конвейер только вызывает рецепты: `just style`, `just type`, `just test`, `just check-migrations`, `just smoke` значат одно и то же в терминале и в CI. Версии инструментов закреплены в `uv.lock` (`ruff 0.17.8`, `ty 1.5.0`), поэтому результат не зависит от того, что стоит на машине. `pre-commit` повторяет стиль и типы до пуша.
+
+`.github/workflows/ci.yml` — основной конвейер, стадии `check → test → build` и публикация:
+
+| Задача | Стадия | Что делает |
+|---|---|---|
+| `style` | check | `ruff check` и `ruff format --check` |
+| `types` | check | `ty check` на интерпретаторе 3.12 — том же, что в образе |
+| `unit` | test | юнит-тесты: разбиение на части и проверка входных данных |
+| `migrations` | test | схема на настоящем Postgres 17: миграции применяются один раз, ограничения, внешние ключи и частичные индексы держат |
+| `stack` | test | живой стек: задача считается, сумма частей сходится с независимым пересчётом по seed, убитый воркер задачу не теряет; сверх того — проверка fencing внутри контейнера API |
+| `build` | build | оба образа собираются тем же Dockerfile, что и `docker compose build`, и никуда не публикуются: сломанный Dockerfile должен ломать проверку, а не следующее развёртывание |
+| `publish` | publish | образы `api` и `worker` публикуются в GHCR (`ghcr.io/werdnight/pi-mini-cluster/…`) из ветки `main` и только после всех проверок |
+
+`.gitlab-ci.yml` — тот же конвейер для GitLab: стадии `check → test → build`, образы собирает kaniko (общие раннеры не дают Docker), схема проверяется против сервиса Postgres. Разница одна: поднять живой стек в общих раннерах GitLab нельзя, поэтому сценарий отказа воркера проверяет GitHub Actions.
+
+Локально то же самое:
+
+```powershell
+uv sync --locked
+just style
+just type
+just test
+```
+
 ## Схема и SQL
 
 ```text
@@ -51,15 +78,19 @@ docker stats --no-stream
 На отдельном учебном стенде, без параллельной отправки задач:
 
 ```powershell
-py -m unittest discover -s tests
-py tests/demo.py       # действительно убивает один из контейнеров; в конце возвращает воркеры
+uv sync --locked
+just test                   # юнит-тесты: разбиение на части и проверка входных данных
+uv run python -m tests.demo       # действительно убивает один из контейнеров; в конце возвращает воркеры
+uv run python -m tests.smoke      # короткая версия: задача считается, убитый воркер задачу не теряет
 Get-Content tests/fencing.py -Raw | docker compose exec -T api python -
 Get-Content tests/fairness.sql -Raw | docker compose exec -T db psql -v ON_ERROR_STOP=1 -U cluster -d cluster
-py tests/benchmark.py  # меняет количество и CPU воркеров; в конце возвращает три
-py tests/database.py   # проверяет восстановление и планы в отдельном временном PostgreSQL
-py tests/persistence.py # пересоздаёт контейнеры, сравнивает результат задачи из demo.py
-py tests/results.py     # формирует числовой раздел отчёта из сохранённых измерений
+uv run python -m tests.benchmark  # меняет количество и CPU воркеров; в конце возвращает три
+uv run python -m tests.database   # проверяет восстановление и планы в отдельном временном PostgreSQL
+uv run python -m tests.persistence # пересоздаёт контейнеры, сравнивает результат задачи из demo.py
+uv run python -m tests.results     # формирует числовой раздел отчёта из сохранённых измерений
 ```
+
+`just` — GNU-совместимый исполнитель рецептов; на Windows ему нужен `sh` из Git Bash, без него вызов выглядит как `just --shell cmd --shell-arg /c test`. Рецепты описаны в `Justfile`, те же команды повторяет конвейер.
 
 `database.py` запускает чистый экземпляр без опубликованного порта, проверяет отсутствие `jobs`, передаёт бинарный `pg_dump -Fc` в `pg_restore -e` через временный файл, сравнивает счётчики и контрольные суммы записей. Синтетические данные создаются только в восстановленном экземпляре, внутри откатываемой транзакции. Для постоянной копии воспользуйтесь `docker compose exec -T db pg_dump -Fc -U cluster -f /tmp/cluster.dump cluster`, затем `docker compose cp db:/tmp/cluster.dump ./cluster.dump`. Бинарный дамп не пропускайте через текстовый конвейер PowerShell.
 

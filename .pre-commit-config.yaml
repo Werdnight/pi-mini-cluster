@@ -1,0 +1,40 @@
+# Что CI делает на стадии check, но до коммита, а не после пуша: стиль и типы
+# через те же рецепты `just`, чтобы версии инструментов были теми же, что
+# зафиксированы в uv.lock. Тесты остаются в CI: они идут минуты.
+# Установить один раз: `pre-commit install`.
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: [--maxkb=1024]
+      - id: detect-private-key
+      # `--unsafe`: .gitlab-ci.yml использует тег `!reference`, который обычный
+      # загрузчик YAML не понимает.
+      - id: check-yaml
+        args: [--unsafe]
+
+  - repo: local
+    hooks:
+      # `.env` и его копии хранят живые ключи: .gitignore убирает их из
+      # `git add .`, а этот хук — из `git add -f`.
+      - id: no-secrets
+        name: secret files stay out of git
+        language: fail
+        entry: these files hold live keys and are never committed
+        files: ^(\.env(\.bak.*)?)$
+
+      - id: style
+        name: style (just style)
+        language: system
+        entry: just style
+        files: \.py$
+        pass_filenames: false
+
+      - id: types
+        name: types (just type)
+        language: system
+        entry: just type
+        files: \.py$
+        pass_filenames: false

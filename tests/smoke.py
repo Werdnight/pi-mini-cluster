@@ -1,0 +1,62 @@
+"""Дымовой прогон стека: задача считается, цифры сходятся, убитый воркер задачу не теряет.
+
+Запускается против поднятого стека (`docker compose up -d --build --wait`).
+Это короткая версия `tests/demo.py`: без отмены, приоритетов и метрик,
+но с проверкой, что части считаются независимо и что отказ воркера не
+теряет результат.
+"""
+
+import hashlib
+import random
+
+from tests.demo import api, cmd, submit, wait
+
+
+def expected_hits(parts, seed):
+    """Пересчёт частей по их seed: ответ обязан совпасть с числом задачи.
+
+    Тот же ключ, что и в `model.partition`, поэтому пересчёт независим от
+    кластера: если числа совпали, значит части считались верно.
+    """
+    total = 0
+    for part in parts:
+        digest = hashlib.sha256(f'{seed}:{part["ordinal"]}'.encode()).digest()
+        rng = random.Random(int.from_bytes(digest[:8], 'big') >> 1)
+        total += sum(rng.random() ** 2 + rng.random() ** 2 <= 1 for _ in range(part['points']))
+    return total
+
+
+def check_result(job):
+    """Число задачи равно сумме частей и пересчёту по seed."""
+    row = wait(job, 'done')
+    parts = api(f'/jobs/{job}/parts')
+    assert sum(p['points'] for p in parts) == row['points'], 'части не покрывают задачу'
+    assert sum(p['hits'] for p in parts) == row['hits'], 'сумма частей разошлась с числом задачи'
+    assert row['hits'] == expected_hits(parts, 42), 'пересчёт по seed разошёлся с числом задачи'
+    return row
+
+
+def smoke():
+    assert api('/health')['healthy'], 'api не отвечает'
+
+    # Обычная задача: части считаются независимо, сумма сходится.
+    job = submit(2_000_000, 1_000_000)
+    check_result(job)
+
+    # Отказ воркера: убитый воркер теряет свою часть, её пересчитывает другой,
+    # задача доходит до конца с тем же ответом.
+    job = submit(4_000_000, 1_000_000)
+    wait(job, 'running')
+    history = api(f'/jobs/{job}/attempts')
+    victim = next(a['worker'] for a in history if a['outcome'] == 'active')
+    container = next(c for c in cmd('docker', 'compose', 'ps', '-q', 'worker').splitlines() if c.startswith(victim))
+    cmd('docker', 'kill', container)
+    check_result(job)
+    history = api(f'/jobs/{job}/attempts')
+    assert 'expired' in {a['outcome'] for a in history}, 'просроченная попытка не зафиксирована'
+    assert len({a['worker'] for a in history}) >= 2, 'задачу пересчитал тот же воркер'
+    print('PASS: health, deterministic result, worker death does not lose the job', flush=True)
+
+
+if __name__ == '__main__':
+    smoke()

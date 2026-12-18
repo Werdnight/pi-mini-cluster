@@ -1,34 +1,16 @@
-worker-1  | worker=29b21c0f74e7 job=2 part=4 attempt=6 free_slots=0
-worker-1  | job=2 part=4 attempt=6 outcome=done
-worker-1  | worker=29b21c0f74e7 job=2 part=6 attempt=8 free_slots=0
-worker-2  | worker=7da8b4a3a3d6 job=2 part=2 attempt=4 free_slots=0
-worker-2  | job=2 part=2 attempt=4 outcome=done
-worker-2  | worker=7da8b4a3a3d6 job=3 part=12 attempt=14 free_slots=0
-worker-2  | job=3 part=11 attempt=13 outcome=expired
-worker-1  | job=2 part=6 attempt=8 outcome=done
-worker-2  | job=3 part=12 attempt=14 outcome=done
-worker-1  | worker=29b21c0f74e7 job=2 part=8 attempt=10 free_slots=0
-worker-2  | worker=7da8b4a3a3d6 job=5 part=15 attempt=20 free_slots=1
-worker-1  | job=2 part=8 attempt=10 outcome=done
-worker-1  | worker=29b21c0f74e7 job=2 part=10 attempt=12 free_slots=0
-worker-1  | job=2 part=10 attempt=12 outcome=done
-worker-1  | worker=29b21c0f74e7 job=3 part=13 attempt=15 free_slots=0
-worker-3  | worker=05241e67b804 job=2 part=3 attempt=5 free_slots=0
-worker-3  | job=2 part=3 attempt=5 outcome=done
-worker-2  | worker=7da8b4a3a3d6 job=5 part=17 attempt=22 free_slots=0
-worker-1  | job=3 part=13 attempt=15 outcome=done
-worker-1  | worker=29b21c0f74e7 job=3 part=11 attempt=16 free_slots=0
-worker-1  | job=3 part=11 attempt=16 outcome=done
-worker-3  | worker=05241e67b804 job=2 part=5 attempt=7 free_slots=0
-worker-1  | worker=29b21c0f74e7 job=5 part=16 attempt=21 free_slots=1
-worker-3  | job=2 part=5 attempt=7 outcome=done
-worker-3  | worker=05241e67b804 job=2 part=7 attempt=9 free_slots=0
-worker-3  | job=2 part=7 attempt=9 outcome=done
-worker-1  | worker=29b21c0f74e7 job=5 part=18 attempt=23 free_slots=0
-worker-3  | worker=05241e67b804 job=2 part=9 attempt=11 free_slots=0
-worker-3  | job=2 part=9 attempt=11 outcome=done
-worker-1  | worker=29b21c0f74e7 job=7 part=20 attempt=24 free_slots=0
-worker-1  | job=7 part=20 attempt=24 outcome=done
-worker-3  | worker=05241e67b804 job=3 part=11 attempt=13 free_slots=0
-worker-1  | worker=29b21c0f74e7 job=6 part=19 attempt=25 free_slots=1
-worker-1  | job=6 part=19 attempt=25 outcome=done
+worker-2  | worker=dc1078230569 job=23 part=312 attempt=314 free_slots=0
+worker-3  | worker=5fca8a2cb876 job=23 part=314 attempt=316 free_slots=0
+worker-3  | job=23 part=314 attempt=316 outcome=done
+worker-3  | worker=5fca8a2cb876 job=24 part=315 attempt=318 free_slots=1
+worker-3  | worker=5fca8a2cb876 job=24 part=317 attempt=320 free_slots=0
+worker-1  | worker=87ebcd8cad78 job=23 part=313 attempt=315 free_slots=0
+worker-1  | job=23 part=312 attempt=314 outcome=expired
+worker-1  | job=23 part=313 attempt=315 outcome=done
+worker-1  | worker=87ebcd8cad78 job=23 part=312 attempt=317 free_slots=0
+worker-1  | job=23 part=312 attempt=317 outcome=done
+worker-1  | worker=87ebcd8cad78 job=24 part=316 attempt=319 free_slots=1
+worker-1  | worker=87ebcd8cad78 job=24 part=318 attempt=321 free_slots=0
+worker-1  | worker=87ebcd8cad78 job=26 part=320 attempt=322 free_slots=0
+worker-1  | job=26 part=320 attempt=322 outcome=done
+worker-1  | worker=87ebcd8cad78 job=25 part=319 attempt=323 free_slots=1
+worker-1  | job=25 part=319 attempt=323 outcome=done

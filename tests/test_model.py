@@ -1,6 +1,6 @@
 import unittest
 
-from model import partition, count_hits, validate
+from model import count_hits, partition, validate
 
 
 class ModelTests(unittest.TestCase):
@@ -12,7 +12,11 @@ class ModelTests(unittest.TestCase):
         self.assertEqual(count_hits(100, 42), 78)
 
     def test_invalid_inputs(self):
-        for data in ({'points': -1, 'seed': 1}, {'points': True, 'seed': 1},
-                     {'points': 10, 'seed': 1, 'slots': 3}, {'points': 10}):
+        for data in (
+            {'points': -1, 'seed': 1},
+            {'points': True, 'seed': 1},
+            {'points': 10, 'seed': 1, 'slots': 3},
+            {'points': 10},
+        ):
             with self.assertRaises(ValueError):
                 validate(data, 2)

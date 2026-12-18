@@ -1,5 +1,4 @@
 import multiprocessing as mp
-import os
 import socket
 import sys
 import time
@@ -21,34 +20,43 @@ def compute(pipe, points, seed):
 def run():
     active = {}
     with connect() as db:
-        db.execute('INSERT INTO workers(id,capacity) VALUES(%s,%s) ON CONFLICT(id) DO UPDATE SET capacity=excluded.capacity,seen=now()', (WORKER,CAPACITY))
+        db.execute(
+            'INSERT INTO workers(id,capacity) VALUES(%s,%s) ON CONFLICT(id) DO UPDATE SET capacity=excluded.capacity,seen=now()',
+            (WORKER, CAPACITY),
+        )
     while True:
         recover()
         with connect() as db:
             db.execute('UPDATE workers SET seen=now() WHERE id=%s', (WORKER,))
-        for token,(part,proc,pipe) in list(active.items()):
+        for token, (part, proc, pipe) in list(active.items()):
             with connect() as db:
                 if not proc.is_alive():
                     if proc.exitcode == 0 and pipe.poll():
-                        finish(db,part,'done',pipe.recv())
+                        finish(db, part, 'done', pipe.recv())
                     else:
-                        finish(db,part,'failed',detail=f'exit {proc.exitcode}')
-                elif db.execute(f"UPDATE attempts SET expires={LEASE} WHERE id=%s AND outcome='active' AND expires>clock_timestamp() RETURNING id", (token,)).fetchone():
+                        finish(db, part, 'failed', detail=f'exit {proc.exitcode}')
+                elif db.execute(
+                    f"UPDATE attempts SET expires={LEASE} WHERE id=%s AND outcome='active' AND expires>clock_timestamp() RETURNING id",
+                    (token,),
+                ).fetchone():
                     continue
                 else:
                     proc.terminate()
             proc.join()
             pipe.close()
             del active[token]
-        free = CAPACITY - sum(part['slots'] for part,_,_ in active.values())
-        while free and (part := claim(WORKER,free)):
+        free = CAPACITY - sum(part['slots'] for part, _, _ in active.values())
+        while free and (part := claim(WORKER, free)):
             pipe, sender = mp.Pipe(duplex=False)
-            proc = mp.Process(target=compute,args=(sender,part['points'],part['seed']),daemon=True)
+            proc = mp.Process(target=compute, args=(sender, part['points'], part['seed']), daemon=True)
             proc.start()
             sender.close()
-            active[part['attempt']] = part,proc,pipe
+            active[part['attempt']] = part, proc, pipe
             free -= part['slots']
-            print(f"worker={WORKER} job={part['job']} part={part['id']} attempt={part['attempt']} free_slots={free}",flush=True)
+            print(
+                f'worker={WORKER} job={part["job"]} part={part["id"]} attempt={part["attempt"]} free_slots={free}',
+                flush=True,
+            )
         time.sleep(0.10)
 
 
