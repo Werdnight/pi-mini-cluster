@@ -36,8 +36,26 @@ curl -X POST "$base/jobs/$id/cancel"
 
 ### Разработка и расширение
 
-- Python 3.11: установите `pip install -r backend/requirements.txt` в виртуальное окружение. Для локального запуска **вне Compose** задайте DATABASE_URL для пустой БД, `python3 backend/migrate.py`, `python3 -m uvicorn api:app --app-dir backend --port 8000`, в отдельных терминалах `python3 backend/worker.py`. `python3 -m unittest discover -s backend` — тесты чистых функций. `PYTHONPATH=backend python3 -m scripts.check_queue` требует отдельной новой БД с именем `orbit_checks` и соответствующего DATABASE_URL.
+- Python 3.11: установите `pip install -r backend/requirements-dev.txt` в виртуальное окружение. Для локального запуска **вне Compose** задайте DATABASE_URL для пустой БД, `python3 backend/migrate.py`, `python3 -m uvicorn api:app --app-dir backend --port 8000`, в отдельных терминалах `python3 backend/worker.py`. Проверки: `just style` (ruff), `just type` (ty), `just test` (юнит-тесты чистых функций), `just check-migrations` (схема на отдельной пустой БД), `PYTHONPATH=backend python3 -m scripts.check_queue` или `just check-queue` (отдельная новая БД `orbit_checks`), `just smoke` (против поднятого стека). Доступ к PostgreSQL инкапсулирован в `backend/repository.py`: SQL и транзакции живут там, а API, scheduler, worker и скрипты работают через `Repository`.
 - Node 22: `npm ci`, `just client` экспортирует схему FastAPI и обновляет `frontend/api.ts` через Orval. Не редактируйте генерацию вручную. `API_ORIGIN=http://127.0.0.1:8000 npm run dev` — Next с прокси; DATABASE_URL нужен локальному healthcheck. Без API_ORIGIN у предпросмотра есть встроенный запуск Python на loopback:18741, включая миграцию и WORKERS диспетчеров. Не запускайте второй комплект вручную в этом режиме. В Compose Caddy передаёт `/api/*` сразу в FastAPI, фронтенду пароль не передаётся. Источник DDL — нумерованные SQL-миграции, а не `drizzle-kit push`; Drizzle-модели в `src/db` отражают таблицы для серверного адаптера Next.
 - Новая задача: реализуйте протокол `Task` из `backend/core.py`. `split` валидирует JSON и детерминированно создаёт ровно `count` непустых описаний; `run` — чистая CPU-функция одной части; `merge` — быстрая свёртка упорядоченных результатов. Используйте только JSON-совместимые данные без NaN, не модифицируйте параметры. Зарегистрируйте экземпляр под новым версионированным ключом в TASKS и перестройте API и все воркеры. Передавайте ключ в `kind`, вход в `params` через HTTP. Оставляйте старую версию до завершения старых заданий. Форма в браузере специализирована под π. Не принимается исполняемый пользовательский код. Протокол предназначен для независимых частей с одной свёрткой, не для MPI с обменом на каждой итерации.
+
+### Конвейер CI/CD
+
+Проверки описаны один раз — в `Justfile`, и конвейер только вызывает рецепты: `just style`, `just type`, `just frontend`, `just test`, `just check-migrations`, `just check-queue` и `just smoke` значат одно и то же в терминале и в CI. Версии инструментов Python (`ruff 0.17.8`, `ty 1.5.0`, `pre-commit 4.7.0`) закреплены в `backend/requirements-dev.txt`, зависимости фронтенда — в `package-lock.json`. `pre-commit` повторяет стиль и типы до пуша.
+
+`.github/workflows/ci.yml` — конвейер, стадии `check → test → build` и публикация:
+
+| Задача | Стадия | Что делает |
+|---|---|---|
+| `style` | check | `ruff check` и `ruff format --check` для `backend` |
+| `types` | check | `ty check` для `backend` на Python 3.11 — том же, что в образе |
+| `frontend` | check | `npm ci`, ESLint и `tsc --noEmit` для Next.js |
+| `unit` | test | юнит-тесты: разбиение на части и проверка входных данных |
+| `migrations` | test | схема на настоящем Postgres 15: миграции применяются один раз, ограничения и репозиторий работают |
+| `queue` | test | приоритеты, слоты, аренды, повторы и отмена на отдельной БД `orbit_checks` |
+| `stack` | test | живой стек в Compose: дымовой прогон задачи, суммы частей и сводки |
+| `build` | build | сборка образов `backend` и `frontend` как в `docker compose build` |
+| `publish` | publish | образы `backend` и `frontend` публикуются в GHCR из ветки `main` после всех проверок |
 
 [Отчёт, результаты и журнал ИИ](report/REPORT.md) · [Миграция](backend/sql/migrations/001.sql) · [Статистика](backend/sql/stats.sql)
