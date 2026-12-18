@@ -1,122 +1,62 @@
-from pathlib import Path
 from core import cfg, log, TASKS
+from repository import Repository
 
-CLAIM = (Path(__file__).with_name("sql") / "claim.sql").read_text()
 
-
-async def claim(db, worker, free):
-    async with db.acquire() as c, c.transaction():
+async def claim(repo: Repository, worker: str, free: int):
+    async with repo.transaction() as tx:
         # Do not let small newcomers indefinitely consume slots needed by the queue head.
-        row = await c.fetchrow(CLAIM, cfg.cpu_slots)
+        row = await tx.find_claimable_job(cfg.cpu_slots)
         if not row or row["slots"] > free:
-            return
-        j = row["id"]
-        p = await c.fetchrow(
-            """update pieces set active=true,tries=tries+1 where job=$1 and idx=(
-            select idx from pieces where job=$1 and output is null and not active order by idx limit 1)
-            returning idx,input,tries""",
-            j,
-        )
-        await c.execute(
-            "update jobs set state='running',started=coalesce(started,now()) where id=$1",
-            j,
-        )
-        await c.execute(
-            """insert into attempts(job,idx,token,worker,expires)
-            values($1,$2,$3,$4,now()+$5*interval '1 second')""",
-            j,
-            p["idx"],
-            p["tries"],
-            worker,
-            cfg.lease,
-        )
+            return None
+        job = row["id"]
+        piece = await tx.reserve_piece(job)
+        await tx.mark_job_running(job)
+        await tx.create_attempt(job, piece["idx"], piece["tries"], worker, cfg.lease)
         log.info(
             "job=%s part=%s attempt=%s worker=%s slots=%s",
-            j,
-            p["idx"],
-            p["tries"],
+            job,
+            piece["idx"],
+            piece["tries"],
             worker,
             row["slots"],
         )
-        return dict(**row, **p)
+        return dict(**row, **piece)
 
 
-async def stop(c, j, state="cancelled"):
+async def stop(repo: Repository, job: int, state: str = "cancelled"):
     # Caller owns the job row lock. Completed pieces remain for diagnostics.
-    await c.execute(
-        "update jobs set state=$2,ended=clock_timestamp() where id=$1", j, state
-    )
-    await c.execute(
-        "update attempts set outcome='cancelled',ended=clock_timestamp() where job=$1 and ended is null",
-        j,
-    )
-    await c.execute("update pieces set active=false where job=$1 and active", j)
-    log.info("job=%s %s", j, state)
+    await repo.stop_job(job, state)
+    log.info("job=%s %s", job, state)
 
 
-async def finish(db, j, i, t, output=None, error=None, reap=False):
-    async with db.acquire() as c, c.transaction():
-        kind = await c.fetchval(
-            "select kind from jobs where id=$1 and state='running' for update", j
-        )
+async def finish(repo: Repository, job: int, idx: int, token: int, output=None, error=None, reap=False):
+    async with repo.transaction() as tx:
+        kind = await tx.lock_running_job(job)
         if not kind:
             return
-        live = await c.fetchval(
-            """select expires>clock_timestamp() from attempts
-            where job=$1 and idx=$2 and token=$3 and ended is null for update""",
-            j,
-            i,
-            t,
-        )
+        live = await tx.lock_attempt(job, idx, token)
         if live is None or (live and reap):
             return
         state = "expired" if not live else "failed" if error is not None else "done"
         if state != "done":
             output = None
-        await c.execute(
-            """update pieces set active=false,output=$4 where job=$1 and idx=$2 and tries=$3""",
-            j,
-            i,
-            t,
-            output,
-        )
+        await tx.release_piece(job, idx, token, output)
         if state == "done":
-            pending = await c.fetchval(
-                "select exists(select from pieces where job=$1 and output is null)", j
-            )
-            if not pending:
-                rows = await c.fetch(
-                    "select output from pieces where job=$1 order by idx", j
-                )
+            if not await tx.has_pending_pieces(job):
+                outputs = await tx.piece_outputs(job)
                 try:
-                    result = TASKS[kind].merge([r[0] for r in rows])
+                    result = TASKS[kind].merge(outputs)
                 except Exception as exc:
                     state, error = "failed", str(exc)
-                    await c.execute(
-                        "update pieces set output=null where job=$1 and idx=$2", j, i
-                    )
+                    await tx.clear_piece_output(job, idx)
                 else:
-                    await c.execute(
-                        "update jobs set result=$2,state='done',ended=clock_timestamp() where id=$1",
-                        j,
-                        result,
-                    )
-        await c.execute(
-            """update attempts set outcome=$4,ended=clock_timestamp(),error=$5
-            where job=$1 and idx=$2 and token=$3""",
-            j,
-            i,
-            t,
-            state,
-            error,
-        )
-        log.info("job=%s part=%s attempt=%s %s %s", j, i, t, state, error or "")
-        if state != "done" and t >= cfg.max_tries:
-            await stop(c, j, "failed")
+                    await tx.complete_job(job, result)
+        await tx.finish_attempt(job, idx, token, state, error)
+        log.info("job=%s part=%s attempt=%s %s %s", job, idx, token, state, error or "")
+        if state != "done" and token >= cfg.max_tries:
+            await stop(tx, job, "failed")
 
 
-async def recover(db):
-    for a in await db.fetch(
-        "select job,idx,token from attempts where ended is null and expires<=now() limit 100"
-    ):
-        await finish(db, *a, reap=True)
+async def recover(repo: Repository):
+    for attempt in await repo.expired_attempts():
+        await finish(repo, attempt["job"], attempt["idx"], attempt["token"], reap=True)

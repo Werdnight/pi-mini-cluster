@@ -1,7 +1,5 @@
 import logging
 from typing import Protocol, Any
-import json
-import asyncpg
 import numpy as np
 from pydantic import BaseModel, Field, ConfigDict
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -20,16 +18,6 @@ class Settings(BaseSettings):
 cfg = Settings()
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("cluster")
-
-
-async def codecs(c):
-    await c.set_type_codec(
-        "jsonb", encoder=json.dumps, decoder=json.loads, schema="pg_catalog"
-    )
-
-
-def pool():
-    return asyncpg.create_pool(cfg.database_url, init=codecs, min_size=1, max_size=8)
 
 
 Data = dict[str, Any]

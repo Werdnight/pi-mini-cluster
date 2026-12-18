@@ -44,16 +44,14 @@ def kill(p):
 async def main():
     await migrate()
     async with lifespan(app):
-        db = app.state.db
+        repo = app.state.repo
         assert not (await summary()).total, "Use an empty test DB"
         ps = await launch(3)
         try:
             j = await create(120000000, 1, 2)
             b = await create(300000000, 1, 0)
             async with asyncio.timeout(30):
-                while not await db.fetchval(
-                    "select count(distinct worker)=3 from attempts where ended is null"
-                ):
+                while await repo.count_active_workers() != 3:
                     await asyncio.sleep(0.02)
             kill(ps[0])
             print("KILL", ps[0].pid)
@@ -61,7 +59,7 @@ async def main():
             assert (await detail(b)).job.state == "cancelled"
             d = await wait(j)
             lost = next(a for a in d.attempts if a["outcome"] == "expired")
-            await finish(db, j, lost["idx"], lost["token"], {"hits": 0, "points": 1})
+            await finish(repo, j, lost["idx"], lost["token"], {"hits": 0, "points": 1})
             assert (await detail(j)).job.result == d.job.result
             for a in d.attempts:
                 print(a["job"], a["idx"], a["token"], a["worker"], a["outcome"])
