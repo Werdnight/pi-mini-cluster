@@ -1,48 +1,103 @@
-name: pi-mini-cluster
-x-env: &env
-  PGHOST: db
-  PGDATABASE: cluster
-  PGUSER: cluster
-  PGPASSWORD: ${POSTGRES_PASSWORD:?Set a local password in .env}
-  WORKER_SLOTS: ${WORKER_SLOTS:-2}
+name: clusterflow
+x-base: &base
+  restart: unless-stopped
+  cpus: 0.5
+  mem_limit: 384m
+  logging:
+    driver: json-file
+    options:
+      max-size: "${LOG_SIZE}"
+      max-file: "${LOG_FILES}"
+x-check: &check
+  interval: 5s
+  timeout: 4s
+  retries: 8
+  start_period: 10s
+x-pg: &pg
+  <<: *base
+  image: postgres:15-bookworm
+  environment:
+    POSTGRES_USER: ${POSTGRES_USER}
+    POSTGRES_DB: ${POSTGRES_DB}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Generate a password with just init}
+  healthcheck:
+    <<: *check
+    test: [CMD-SHELL, 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+x-python: &python
+  <<: *base
+  build: ./backend
+  environment: &runtime
+    DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+    CPU_SLOTS: ${CPU_SLOTS}
+    MAX_TRIES: ${MAX_TRIES}
+    POLL: ${POLL}
+    LEASE: ${LEASE}
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
 services:
   db:
-    image: postgres:17-alpine
-    environment:
-      POSTGRES_DB: cluster
-      POSTGRES_USER: cluster
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a local password in .env}
-    volumes: [pgdata:/var/lib/postgresql/data]
-    cpus: 1
-    mem_limit: 384m
-    healthcheck:
-      test: [CMD, pg_isready, -U, cluster, -d, cluster]
-      interval: 2s
-      timeout: 2s
-      retries: 20
+    <<: *pg
+    volumes: [data:/var/lib/postgresql/data]
+  restore:
+    <<: *pg
+    profiles: [restore]
+    tmpfs: [/var/lib/postgresql/data]
+  migrate:
+    <<: *python
+    command: [python, migrate.py]
+    restart: 'no'
+    depends_on:
+      db:
+        condition: service_healthy
   api:
-    build: {context: ., target: api}
-    environment: *env
-    ports: ['127.0.0.1:${API_PORT:-18763}:8000']
-    depends_on: {db: {condition: service_healthy}}
-    cpus: 0.5
-    mem_limit: 192m
+    <<: *python
     healthcheck:
-      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8000/health',timeout=2)"]
-      interval: 3s
-      timeout: 4s
-      retries: 20
+      <<: *check
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/ready')"]
   worker:
-    build: {context: ., target: worker}
-    depends_on: {api: {condition: service_healthy}}
-    environment: *env
-    deploy: {replicas: 3}
-    cpus: ${WORKER_CPUS:-1}
-    mem_limit: 192m
+    <<: *python
+    command: [python, worker.py]
+    cpus: ${WORKER_CPU}
+    mem_limit: ${WORKER_MEMORY}
+    deploy:
+      replicas: ${WORKERS}
     healthcheck:
-      test: [CMD, python, -m, mini_cluster.worker, health]
-      interval: 10s
-      timeout: 4s
-      retries: 3
+      <<: *check
+      test: [CMD, python, check.py]
+  trial:
+    <<: *python
+    command: [python, trial.py]
+    profiles: [restore]
+    depends_on:
+      restore: {condition: service_healthy}
+    cpus: 2
+    mem_limit: 1g
+    restart: 'no'
+    environment:
+      <<: *runtime
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@restore:5432/trial
+      CPU_SLOTS: 1
+      POLL: 0.03
+      LEASE: 4
+  frontend:
+    <<: *base
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    healthcheck:
+      <<: *check
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/').then(r=>process.exit(+!r.ok))"]
+  gateway:
+    <<: *base
+    image: caddy:2.10-alpine
+    ports: ['${PORT_HTTP}:80']
+    volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro]
+    depends_on:
+      api: {condition: service_healthy}
+      frontend: {condition: service_healthy}
+    healthcheck:
+      <<: *check
+      test: [CMD, wget, -qO-, 'http://127.0.0.1/api/ready']
 volumes:
-  pgdata:
+  data:

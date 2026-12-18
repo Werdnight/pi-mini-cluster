@@ -1,0 +1,13 @@
+:80 {
+	log {
+		output stdout
+	}
+	encode zstd gzip
+	@server path /api/* /docs* /redoc* /openapi.json
+	handle @server {
+		reverse_proxy api:8000
+	}
+	handle {
+		reverse_proxy frontend:3000
+	}
+}

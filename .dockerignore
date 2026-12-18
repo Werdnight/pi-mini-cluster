@@ -1,8 +1,10 @@
+.env*
+node_modules
+.next
 .git
-.env
-.venv
-.ruff_cache
-.uv-cache
-evidence
-__pycache__
+*.log
 *.dump
+__pycache__
+report
+backend
+*.tsbuildinfo
