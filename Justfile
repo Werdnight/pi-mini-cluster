@@ -1,3 +1,6 @@
+# `.env` грузится в окружение рецептов: `just` не падает, если файла нет.
+set dotenv-load
+
 # Инструменты приходят из зафиксированной группы `dev` в pyproject.toml, а не
 # из `uvx`: «плавающая» версия однажды сломает проверку в день, когда
 # репозиторий не менялся.
@@ -23,11 +26,24 @@ format:
 build:
     docker compose build
 
+# Холодный старт: `.env`, выпуск токенов, весь стенд.
 up:
-    docker compose up -d --wait
+    uv run python tools/bootstrap.py up
 
 down:
     docker compose down
+
+# Токен для удалённой машины: `just token worker-nas`.
+token name role="worker":
+    uv run python tools/bootstrap.py token {{name}} {{role}}
+
+# Аутентификация API: роли, администратор, ротация, отзыв.
+auth:
+    docker compose exec -T api python - < tests/auth_http.py
+
+# Протокол воркера: регистрация, выдача, продление, завершение.
+work:
+    uv run python -m tests.work
 
 # Полный сценарий защиты: отказ воркера, отмена, приоритеты, метрики.
 demo:
