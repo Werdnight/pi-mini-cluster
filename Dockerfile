@@ -10,5 +10,11 @@ ENV PATH="/app/.venv/bin:$PATH"
 USER nobody
 FROM base AS api
 CMD ["python","api.py"]
-FROM base AS worker
+FROM python:3.12-slim AS worker
+WORKDIR /app
+ENV PYTHONUNBUFFERED=1
+# В образе воркера нет ни драйвера БД, ни HTTP-фреймворка: только расчёт и
+# разговор с API по HTTP на стандартной библиотеке.
+COPY model.py worker.py ./
+USER nobody
 CMD ["python","worker.py"]
