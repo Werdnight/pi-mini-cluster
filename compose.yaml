@@ -64,10 +64,10 @@ services:
       replicas: ${WORKERS}
     healthcheck:
       <<: *check
-      test: [CMD, python, check.py]
+      test: [CMD, python, -m, scripts.check]
   trial:
     <<: *python
-    command: [python, trial.py]
+    command: [python, -m, scripts.trial]
     profiles: [restore]
     depends_on:
       restore: {condition: service_healthy}

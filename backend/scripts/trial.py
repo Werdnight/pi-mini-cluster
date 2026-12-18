@@ -29,7 +29,7 @@ async def launch(n):
     return [
         await asyncio.create_subprocess_exec(
             sys.executable,
-            str(Path(__file__).with_name("worker.py")),
+            str(Path(__file__).resolve().parent.parent / "worker.py"),
             start_new_session=True,
         )
         for _ in range(n)
