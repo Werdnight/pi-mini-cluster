@@ -1,0 +1,7 @@
+{'params': {'seed': 0, 'points': -1}, 'parts': 40, 'priority': 1, 'slots': 2} 422
+{'params': {'seed': 0, 'points': 100}, 'parts': 40, 'priority': 1, 'slots': 5} 422
+{'params': {'seed': 0, 'points': 100}, 'parts': 40, 'priority': 1, 'slots': 0} 422
+{'params': {'seed': 0, 'points': 1}, 'parts': 40, 'priority': 1, 'slots': 2} 422
+id 2 running 1 [('worker-01-69fd48', 4, 4), ('worker-02-620770', 4, 4), ('worker-03-a45752', 4, 4)]
+{'kind': 'pi', 'params': {'seed': 0, 'points': 4000000000}, 'parts': 40, 'slots': 2, 'priority': 1, 'id': 2, 'state': 'cancelled', 'created': '2026-12-18T20:31:55.952829Z', 'started': '2026-12-18T20:31:56.049123Z', 'ended': '2026-12-18T20:31:56.644170Z', 'result': None, 'completed': 0}
+attempts ['cancelled', 'cancelled', 'cancelled', 'cancelled', 'cancelled', 'cancelled']

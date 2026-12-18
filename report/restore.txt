@@ -1,0 +1,18 @@
+Source
+ ?column? | count |               md5                
+----------+-------+----------------------------------
+ jobs     |    14 | fa07d81829b6303a42d6535f0039fab8
+ pieces   |   336 | 41681cdbd89cd104d0d679d61fb9654e
+ workers  |    10 | bb21dd7033adf6a020209e385b9adae4
+ attempts |   313 | 301d78f5773b77ec3b4adfcdd8b44d2e
+(4 rows)
+
+Restored
+ ?column? | count |               md5                
+----------+-------+----------------------------------
+ jobs     |    14 | fa07d81829b6303a42d6535f0039fab8
+ pieces   |   336 | 41681cdbd89cd104d0d679d61fb9654e
+ workers  |    10 | bb21dd7033adf6a020209e385b9adae4
+ attempts |   313 | 301d78f5773b77ec3b4adfcdd8b44d2e
+(4 rows)
+

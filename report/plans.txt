@@ -1,0 +1,61 @@
+BEGIN
+TRUNCATE TABLE
+INSERT 0 100000
+INSERT 0 100000
+DROP INDEX
+ANALYZE
+ANALYZE
+PREPARE
+                                                                  QUERY PLAN                                                                   
+-----------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=6970.55..6970.56 rows=1 width=35) (actual time=43.288..43.291 rows=1 loops=1)
+   Buffers: shared hit=2935
+   ->  LockRows  (cost=6970.55..7095.14 rows=9967 width=35) (actual time=43.287..43.289 rows=1 loops=1)
+         Buffers: shared hit=2935
+         ->  Sort  (cost=6970.55..6995.47 rows=9967 width=35) (actual time=43.279..43.281 rows=1 loops=1)
+               Sort Key: (((j.created AT TIME ZONE 'UTC'::text) - ((j.priority)::double precision * '00:00:30'::interval))), j.id
+               Sort Method: quicksort  Memory: 1166kB
+               Buffers: shared hit=2934
+               ->  Hash Semi Join  (cost=3485.00..6920.72 rows=9967 width=35) (actual time=24.110..39.248 rows=10000 loops=1)
+                     Hash Cond: (j.id = p.job)
+                     Buffers: shared hit=2934
+                     ->  Seq Scan on jobs j  (cost=0.00..3199.00 rows=9967 width=33) (actual time=0.008..11.857 rows=10000 loops=1)
+                           Filter: ((state = ANY ('{queued,running}'::text[])) AND (slots <= 4))
+                           Rows Removed by Filter: 90000
+                           Buffers: shared hit=1699
+                     ->  Hash  (cost=2235.00..2235.00 rows=100000 width=14) (actual time=24.049..24.049 rows=100000 loops=1)
+                           Buckets: 131072  Batches: 1  Memory Usage: 5712kB
+                           Buffers: shared hit=1235
+                           ->  Seq Scan on pieces p  (cost=0.00..2235.00 rows=100000 width=14) (actual time=0.004..10.919 rows=100000 loops=1)
+                                 Filter: ((output IS NULL) AND (NOT active))
+                                 Buffers: shared hit=1235
+ Planning:
+   Buffers: shared hit=106
+ Planning Time: 0.371 ms
+ Execution Time: 43.328 ms
+(25 rows)
+
+CREATE INDEX
+ANALYZE
+                                                              QUERY PLAN                                                               
+---------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.58..2.25 rows=1 width=35) (actual time=0.030..0.031 rows=1 loops=1)
+   Buffers: shared hit=5 read=2
+   ->  LockRows  (cost=0.58..16629.95 rows=9963 width=35) (actual time=0.029..0.030 rows=1 loops=1)
+         Buffers: shared hit=5 read=2
+         ->  Nested Loop Semi Join  (cost=0.58..16530.32 rows=9963 width=35) (actual time=0.028..0.028 rows=1 loops=1)
+               Buffers: shared hit=4 read=2
+               ->  Index Scan using queue on jobs j  (cost=0.29..6758.53 rows=9963 width=33) (actual time=0.020..0.020 rows=1 loops=1)
+                     Filter: ((state = ANY ('{queued,running}'::text[])) AND (slots <= 4))
+                     Buffers: shared hit=1 read=2
+               ->  Index Scan using ready on pieces p  (cost=0.29..0.96 rows=1 width=14) (actual time=0.004..0.004 rows=1 loops=1)
+                     Index Cond: (job = j.id)
+                     Filter: ((output IS NULL) AND (NOT active))
+                     Buffers: shared hit=3
+ Planning:
+   Buffers: shared hit=41 read=1
+ Planning Time: 0.384 ms
+ Execution Time: 0.050 ms
+(17 rows)
+
+ROLLBACK
