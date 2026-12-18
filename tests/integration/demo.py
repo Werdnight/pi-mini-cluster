@@ -32,7 +32,12 @@ def api(path: str, body: object | None = None, method: str | None = None) -> Any
 
 
 def submit(n: int, chunk: int, **extra: int) -> int:
-    return cast(int, api(Endpoints.JOBS, dict(points=n, chunk=chunk, seed=42, **extra))['id'])
+    body: dict[str, Any] = {
+        'task': 'monte_carlo@1',
+        'params': {'points': n, 'seed': 42, 'chunk': chunk},
+    }
+    body.update(extra)
+    return cast(int, api(Endpoints.JOBS, body)['id'])
 
 
 def wait(job: int, state: str, timeout: float = 180) -> dict[str, Any]:
@@ -47,6 +52,29 @@ def wait(job: int, state: str, timeout: float = 180) -> dict[str, Any]:
     raise TimeoutError(job)
 
 
+def fetch_all(path: str, limit: int) -> list[dict[str, Any]]:
+    items: list[dict[str, Any]] = []
+    after: int | None = None
+    while True:
+        sep = '&' if '?' in path else '?'
+        url = f'{path}{sep}limit={limit}' + ('' if after is None else f'&after={after}')
+        page = cast(dict[str, Any], api(url))
+        items.extend(cast(list[dict[str, Any]], page['items']))
+        next_after = cast(int | None, page['next_after'])
+        if next_after is None:
+            return items
+        after = next_after
+
+
+def job_attempts(job: int) -> list[dict[str, Any]]:
+    return fetch_all(Endpoints.job_attempts(job), 500)
+
+
+def job_parts(job: int, full: bool = False) -> list[dict[str, Any]]:
+    path = Endpoints.job_parts(job) + ('?full=1' if full else '')
+    return fetch_all(path, 20 if full else 1000)
+
+
 def save(name: str, value: object) -> None:
     (OUT / name).write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding='utf-8')
 
@@ -55,39 +83,41 @@ def demo() -> None:
     workers = cmd('docker', 'compose', 'ps', '-q', 'worker').splitlines()
     assert len(workers) >= 3
     try:
-        api(Endpoints.JOBS, {'points': -1, 'seed': 42})
+        api(Endpoints.JOBS, {'task': 'monte_carlo@1', 'params': {'points': -1, 'seed': 42}})
         raise AssertionError('invalid input accepted')
     except urllib.error.HTTPError as e:
         assert e.code == 400
     job = submit(90_000_000, 30_000_000, slots=2)
     wait(job, 'running')
-    history = cast(list[dict[str, Any]], api(Endpoints.job_attempts(job)))
+    history = job_attempts(job)
     victim = next(a['worker'] for a in history if a['outcome'] == 'active')
     full_id = next(i for i in workers if i.startswith(victim))
     cmd('docker', 'kill', full_id)
     try:
         row = wait(job, 'done')
-        history = cast(list[dict[str, Any]], api(Endpoints.job_attempts(job)))
+        history = job_attempts(job)
         assert {'expired', 'done'} <= {a['outcome'] for a in history}
         assert len({a['worker'] for a in history}) >= 2
         for expired in (a for a in history if a['outcome'] == 'expired'):
             later = [a for a in history if a['part'] == expired['part'] and a['outcome'] == 'done']
             assert len(later) == 1 and later[0]['started'] >= expired['ended']
-        parts = cast(list[dict[str, Any]], api(Endpoints.job_parts(job)))
+        all_parts = job_parts(job, full=True)
+        parts = [p for p in all_parts if p['kind'] == 'part']
         for i, p in enumerate(parts):
             seed = int.from_bytes(hashlib.sha256(f'42:{i}'.encode()).digest()[:8], 'big') >> 1
             rng = random.Random(seed)
-            expected = sum(rng.random() ** 2 + rng.random() ** 2 <= 1 for _ in range(p['points']))
-            assert p['hits'] == expected
-        assert sum(p['hits'] for p in parts) == row['hits'] and sum(p['points'] for p in parts) == row['points']
+            expected = sum(rng.random() ** 2 + rng.random() ** 2 <= 1 for _ in range(p['payload']['points']))
+            assert p['result']['hits'] == expected
+        assert sum(p['result']['hits'] for p in parts) == row['result']['hits']
+        assert sum(p['payload']['points'] for p in parts) == row['params']['points']
         save('failure.json', dict(job=row, parts=parts, attempts=history, killed=victim))
     finally:
         cmd('docker', 'start', full_id)
     other = submit(400_000_000, 100_000_000)
     wait(other, 'running')
     assert api(Endpoints.job(other), method='DELETE')['state'] == 'cancelled'
-    assert api(Endpoints.job(other))['pi'] is None
-    save('cancel.json', api(Endpoints.job_attempts(other)))
+    assert api(Endpoints.job(other))['result'] is None
+    save('cancel.json', job_attempts(other))
     cmd('docker', 'compose', 'stop', 'worker')
     try:
         low = submit(1_000_000, 1_000_000, priority=0)

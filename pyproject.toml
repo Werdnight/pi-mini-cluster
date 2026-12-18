@@ -29,7 +29,7 @@ package = false
 # грамматику, с которой работает контейнер.
 target-version = "py312"
 line-length = 120
-extend-exclude = ["evidence"]
+extend-exclude = ["evidence", "docs"]
 
 [tool.ruff.format]
 # Код написан в одинарных кавычках: переформатировать его целиком — большой

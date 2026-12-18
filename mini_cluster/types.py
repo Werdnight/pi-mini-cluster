@@ -1,21 +1,12 @@
 """Доменные типы строк и результатов запросов."""
 
-from typing import Literal, TypedDict
+from typing import Any, Literal, TypedDict
 
 type JobState = Literal['queued', 'running', 'done', 'failed', 'cancelled']
 type TerminalJobState = Literal['done', 'failed', 'cancelled']
-type PartState = Literal['queued', 'running', 'done', 'failed', 'cancelled']
+type PartState = Literal['queued', 'running', 'done', 'failed', 'cancelled', 'blocked']
+type PartKind = Literal['part', 'finalize']
 type AttemptOutcome = Literal['active', 'done', 'expired', 'cancelled', 'failed']
-
-
-class JobParams(TypedDict):
-    """Проверенные параметры новой задачи."""
-
-    points: int
-    seed: int
-    chunk: int
-    priority: int
-    slots: int
 
 
 class IdRow(TypedDict):
@@ -28,6 +19,7 @@ class JobStateRow(TypedDict):
 
 class CapacityRow(TypedDict):
     capacity: int
+    tasks: list[str]
 
 
 class UsedSlotsRow(TypedDict):
@@ -37,16 +29,26 @@ class UsedSlotsRow(TypedDict):
 class ClaimedJob(TypedDict):
     id: int
     slots: int
+    task: str
+    params: dict[str, Any]
+
+
+class PartKindRow(TypedDict):
+    kind: PartKind
+
+
+class UnfinishedRow(TypedDict):
+    unfinished: bool
 
 
 class PartRow(TypedDict):
     id: int
     job: int
     ordinal: int
-    points: int
-    seed: int
+    kind: PartKind
+    payload: dict[str, Any]
     state: PartState
-    hits: int | None
+    result: dict[str, Any] | None
 
 
 class PartRef(TypedDict):
@@ -58,8 +60,11 @@ class PartRef(TypedDict):
 
 
 class PartTask(PartRef):
-    """Часть, выданная воркеру вместе с номером попытки и резервом слотов."""
+    """Шаг, выданный воркеру вместе с номером попытки, задачей и резервом слотов."""
 
-    points: int
-    seed: int
+    ordinal: int
+    kind: PartKind
+    payload: dict[str, Any]
     slots: int
+    task: str
+    params: dict[str, Any]

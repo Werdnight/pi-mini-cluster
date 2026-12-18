@@ -8,33 +8,36 @@
 
 import hashlib
 import random
-from typing import Any, cast
+from typing import Any
 
 from mini_cluster.endpoints import Endpoints
-from tests.integration.demo import api, cmd, submit, wait
+from tests.integration.demo import api, cmd, job_attempts, job_parts, submit, wait
 
 
 def expected_hits(parts: list[dict[str, Any]], seed: int) -> int:
     """Пересчёт частей по их seed: ответ обязан совпасть с числом задачи.
 
-    Тот же ключ, что и в `mini_cluster.model.partition`, поэтому пересчёт
+    Тот же ключ, что и в `mini_cluster.tasks.monte_carlo.partition`, поэтому пересчёт
     независим от кластера: если числа совпали, значит части считались верно.
     """
     total = 0
     for part in parts:
         digest = hashlib.sha256(f'{seed}:{part["ordinal"]}'.encode()).digest()
         rng = random.Random(int.from_bytes(digest[:8], 'big') >> 1)
-        total += sum(rng.random() ** 2 + rng.random() ** 2 <= 1 for _ in range(part['points']))
+        total += sum(rng.random() ** 2 + rng.random() ** 2 <= 1 for _ in range(part['payload']['points']))
     return total
 
 
 def check_result(job: int) -> dict[str, Any]:
     """Число задачи равно сумме частей и пересчёту по seed."""
     row = wait(job, 'done')
-    parts = cast(list[dict[str, Any]], api(Endpoints.job_parts(job)))
-    assert sum(p['points'] for p in parts) == row['points'], 'части не покрывают задачу'
-    assert sum(p['hits'] for p in parts) == row['hits'], 'сумма частей разошлась с числом задачи'
-    assert row['hits'] == expected_hits(parts, 42), 'пересчёт по seed разошёлся с числом задачи'
+    all_parts = job_parts(job, full=True)
+    parts = [p for p in all_parts if p['kind'] == 'part']
+    assert sum(p['payload']['points'] for p in parts) == row['params']['points'], 'части не покрывают задачу'
+    assert sum(p['result']['hits'] for p in parts) == row['result']['hits'], 'сумма частей разошлась с числом задачи'
+    assert row['result']['hits'] == expected_hits(parts, row['params']['seed']), (
+        'пересчёт по seed разошёлся с числом задачи'
+    )
     return row
 
 
@@ -50,12 +53,12 @@ def smoke() -> None:
     # ответом.
     job = submit(10_000_000, 10_000_000)
     wait(job, 'running')
-    history = cast(list[dict[str, Any]], api(Endpoints.job_attempts(job)))
+    history = job_attempts(job)
     victim = next(a['worker'] for a in history if a['outcome'] == 'active')
     container = next(c for c in cmd('docker', 'compose', 'ps', '-q', 'worker').splitlines() if c.startswith(victim))
     cmd('docker', 'kill', container)
     check_result(job)
-    history = cast(list[dict[str, Any]], api(Endpoints.job_attempts(job)))
+    history = job_attempts(job)
     assert 'expired' in {a['outcome'] for a in history}, 'просроченная попытка не зафиксирована'
     assert len({a['worker'] for a in history}) >= 2, 'задачу пересчитал тот же воркер'
     print('PASS: health, deterministic result, worker death does not lose the job', flush=True)
