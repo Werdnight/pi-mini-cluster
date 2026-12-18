@@ -2,6 +2,7 @@ from db import CAPACITY, SQL, connect, one, sql
 from model import partition, validate
 
 CLAIM = (SQL / 'claim.sql').read_text()
+PART = (SQL / 'part.sql').read_text()
 LEASE = "clock_timestamp()+interval '6 seconds'"
 
 
@@ -46,6 +47,17 @@ def cancel(job):
         return row['state']
 
 
+def pick_part(db, job):
+    """Первая часть задачи, которую можно взять.
+
+    Часть со состоянием `queued`, у которой уже есть активная попытка,
+    пропускается: такая попытка означает, что часть занята. Расхождение
+    состояний бывает после сбоя, и раньше оно роняло воркера с
+    `UniqueViolation` вместо того, чтобы взять другую часть.
+    """
+    return db.execute(sql(PART), (job,)).fetchone()
+
+
 def claim(worker, free):
     with connect() as db:
         capacity = one(db, 'SELECT capacity FROM workers WHERE id=%s FOR UPDATE', (worker,))['capacity']
@@ -58,11 +70,9 @@ def claim(worker, free):
         job = db.execute(sql(CLAIM), (free,)).fetchone()
         if not job:
             return None
-        part = one(
-            db,
-            "SELECT * FROM parts WHERE job=%s AND state='queued' ORDER BY ordinal LIMIT 1",
-            (job['id'],),
-        )
+        part = pick_part(db, job['id'])
+        if part is None:
+            return None
         a = one(
             db,
             f"""INSERT INTO attempts(part,worker,slots,number,expires)

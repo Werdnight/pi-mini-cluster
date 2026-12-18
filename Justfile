@@ -47,3 +47,11 @@ check-migrations:
 # Скрипт идёт внутрь контейнера API: у базы нет опубликованного порта.
 check-auth:
     docker compose exec -T api python - < tests/auth_db.py
+
+# Взятие части: занятую часть не берут второй раз, воркер не падает.
+check-claim:
+    docker compose exec -T api python - < tests/claim.py
+
+# Аутентификация по HTTP: роли, администратор, ротация, отзыв токена.
+check-auth-http:
+    docker compose exec -T api python - < tests/auth_http.py

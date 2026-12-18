@@ -56,7 +56,9 @@ def main():
             'CheckViolation',
             "INSERT INTO tokens(name,role,token_hash) VALUES('bad-role','admin',decode('00','hex'))",
         )
-        # Один хеш — один токен.
+        # Один хеш — один токен. Пробные строки от прошлых прогонов убираем,
+        # иначе проверка зависела бы от того, как часто запускали сценарий.
+        conn.execute(db.sql("DELETE FROM tokens WHERE name IN ('probe','probe-2')"))
         conn.execute(db.sql("INSERT INTO tokens(name,role,token_hash) VALUES('probe','worker',decode('00','hex'))"))
         expect(
             conn,
@@ -140,6 +142,11 @@ def main():
             'ForeignKeyViolation',
             "INSERT INTO attempts(part,worker,slots,number,expires) VALUES(999999,'ci-worker',1,1,now()+interval '1 minute')",
         )
+
+        # Проверки не оставляют следов в живой базе: активная попытка
+        # на части со состоянием `queued` сбивала бы воркеров с
+        # `UniqueViolation`. Всё, что выше, откатывается.
+        conn.rollback()
 
     print('PASS: migrations apply once, constraints hold, repeat apply is a no-op')
 
