@@ -76,6 +76,10 @@ check-migrations:
 check-auth:
     docker compose exec -T api python - < tests/auth_db.py
 
+# То же самое, когда Postgres опубликован: в конвейере это сервис с портом.
+check-auth-db:
+    uv run python -m tests.auth_db
+
 # Взятие части: занятую часть не берут второй раз, воркер не падает.
 check-claim:
     docker compose exec -T api python - < tests/claim.py

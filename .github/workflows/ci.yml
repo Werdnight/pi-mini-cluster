@@ -125,6 +125,8 @@ jobs:
       # На настоящем Postgres, а не в памяти: ограничения и частичные индексы
       # проверяет сервер, и только он.
       - run: just check-migrations
+      # Выпуск, ротация и отзыв токенов на настоящем Postgres.
+      - run: just check-auth-db
 
   stack:
     name: test / stack
@@ -144,12 +146,14 @@ jobs:
       - name: install dependencies
         run: uv sync --locked
       - name: start the stack
-        run: |
-          sed 's/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=ci-only/' .env.example > .env
-          docker compose up -d --build --wait
+        run: uv run python tools/bootstrap.py up
       # Задача считается, части сходятся с пересчётом, убитый воркер задачу
       # не теряет.
       - run: just smoke
+      # Протокол воркера: регистрация, выдача, продление, завершение, чужие попытки.
+      - run: just work
+      # Аутентификация: роли, администратор, ротация, отзыв, только хеш в базе.
+      - run: just auth
       # Просроченная попытка не публикует результат: проверка внутри контейнера
       # API, где живёт код планировщика.
       - name: fencing
