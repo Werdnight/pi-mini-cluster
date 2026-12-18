@@ -3,6 +3,30 @@ set dotenv-load
 default:
     @just --list
 
+style:
+    ruff check backend && ruff format --check backend
+
+type:
+    ty check backend
+
+test:
+    python3 -m unittest discover -s backend -v
+
+format:
+    ruff check backend --fix && ruff format backend
+
+frontend:
+    npm run lint && npm run typecheck
+
+check-migrations:
+    PYTHONPATH=backend python3 -m scripts.check_migrations
+
+check-queue:
+    PYTHONPATH=backend python3 -m scripts.check_queue
+
+smoke:
+    PYTHONPATH=backend python3 -m scripts.smoke
+
 init:
     test ! -e .env && (umask 077; sed "s/^POSTGRES_PASSWORD=$/POSTGRES_PASSWORD=$(openssl rand -hex 24)/" .env.example > .env)
 
