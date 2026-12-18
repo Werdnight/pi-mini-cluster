@@ -1,20 +1,37 @@
-from db import CAPACITY, SQL, connect, one, sql
-from model import partition, validate
+from typing import cast
 
-CLAIM = (SQL / 'claim.sql').read_text()
+from mini_cluster.db import CAPACITY, QUERIES, DbConnection, connect, one, sql
+from mini_cluster.model import partition, validate
+from mini_cluster.types import (
+    AttemptOutcome,
+    CapacityRow,
+    ClaimedJob,
+    IdRow,
+    JobParams,
+    JobState,
+    JobStateRow,
+    PartRef,
+    PartRow,
+    PartTask,
+    TerminalJobState,
+    UsedSlotsRow,
+)
+
+CLAIM = (QUERIES / 'claim.sql').read_text(encoding='utf-8')
 LEASE = "clock_timestamp()+interval '6 seconds'"
 
 
-def submit(data):
-    p = validate(data, CAPACITY)
+def submit(data: object) -> int:
+    p: JobParams = validate(data, CAPACITY)
     with connect() as db:
-        job = one(
+        row: IdRow = one(
             db,
             """INSERT INTO jobs(points,seed,chunk,priority,slots,rank_key)
             VALUES (%(points)s,%(seed)s,%(chunk)s,%(priority)s,%(slots)s,
             extract(epoch from now())-10*%(priority)s) RETURNING id""",
             p,
-        )['id']
+        )
+        job = row['id']
         with db.cursor() as cur:
             cur.executemany(
                 'INSERT INTO parts(job,ordinal,points,seed) VALUES(%s,%s,%s,%s)',
@@ -24,7 +41,7 @@ def submit(data):
     return job
 
 
-def terminate(db, job, state):
+def terminate(db: DbConnection, job: int, state: TerminalJobState) -> None:
     db.execute('UPDATE jobs SET state=%s,ended=now() WHERE id=%s', (state, job))
     db.execute("UPDATE parts SET state='cancelled' WHERE job=%s AND state IN ('queued','running')", (job,))
     db.execute(
@@ -34,47 +51,53 @@ def terminate(db, job, state):
     )
 
 
-def cancel(job):
+def cancel(job: int) -> JobState:
     with connect() as db:
         row = db.execute('SELECT state FROM jobs WHERE id=%s FOR UPDATE', (job,)).fetchone()
-        if not row:
+        if row is None:
             raise KeyError(job)
-        if row['state'] in ('queued', 'running'):
+        state = JobStateRow(state=row['state'])['state']
+        if state in ('queued', 'running'):
             terminate(db, job, 'cancelled')
             print(f'cancelled job={job}', flush=True)
             return 'cancelled'
-        return row['state']
+        return state
 
 
-def claim(worker, free):
+def claim(worker: str, free: int) -> PartTask | None:
     with connect() as db:
-        capacity = one(db, 'SELECT capacity FROM workers WHERE id=%s FOR UPDATE', (worker,))['capacity']
-        reserved = one(
+        capacity_row: CapacityRow = one(db, 'SELECT capacity FROM workers WHERE id=%s FOR UPDATE', (worker,))
+        capacity = capacity_row['capacity']
+        reserved_row: UsedSlotsRow = one(
             db,
             "SELECT coalesce(sum(slots),0) AS used FROM attempts WHERE worker=%s AND outcome='active'",
             (worker,),
-        )['used']
+        )
+        reserved = reserved_row['used']
         free = min(free, capacity - reserved)
         job = db.execute(sql(CLAIM), (free,)).fetchone()
-        if not job:
+        if job is None:
             return None
-        part = one(
+        claimed = ClaimedJob(id=job['id'], slots=job['slots'])
+        part: PartRow = one(
             db,
             "SELECT * FROM parts WHERE job=%s AND state='queued' ORDER BY ordinal LIMIT 1",
-            (job['id'],),
+            (claimed['id'],),
         )
-        a = one(
+        attempt_row: IdRow = one(
             db,
             f"""INSERT INTO attempts(part,worker,slots,number,expires)
             SELECT %s,%s,%s,count(*)+1,{LEASE} FROM attempts WHERE part=%s RETURNING id""",
-            (part['id'], worker, job['slots'], part['id']),
+            (part['id'], worker, claimed['slots'], part['id']),
         )
         db.execute("UPDATE parts SET state='running' WHERE id=%s", (part['id'],))
-        db.execute("UPDATE jobs SET state='running',started=coalesce(started,now()) WHERE id=%s", (job['id'],))
-        return dict(part, attempt=a['id'], slots=job['slots'])
+        db.execute("UPDATE jobs SET state='running',started=coalesce(started,now()) WHERE id=%s", (claimed['id'],))
+        return cast(PartTask, dict(part, attempt=attempt_row['id'], slots=claimed['slots']))
 
 
-def finish(db, part, outcome, hits=None, detail=None):
+def finish(
+    db: DbConnection, part: PartRef, outcome: AttemptOutcome, hits: int | None = None, detail: str | None = None
+) -> bool:
     # All state transitions for a job lock its parent first (including cancellation).
     db.execute('SELECT id FROM jobs WHERE id=%s FOR UPDATE', (part['job'],))
     expiry = '<=' if outcome == 'expired' else '>'
@@ -85,7 +108,7 @@ def finish(db, part, outcome, hits=None, detail=None):
         ),
         (outcome, detail, part['attempt']),
     ).fetchone()
-    if not a:
+    if a is None:
         return False
     if outcome != 'done':
         last = a['number'] == 3
@@ -104,9 +127,14 @@ def finish(db, part, outcome, hits=None, detail=None):
     return True
 
 
-def recover():
+def recover() -> None:
     with connect() as db:
         part = db.execute("""SELECT p.job,p.id,a.id AS attempt FROM attempts a JOIN parts p ON p.id=a.part
             WHERE a.outcome='active' AND a.expires<=clock_timestamp() ORDER BY a.expires LIMIT 1""").fetchone()
-        if part:
-            finish(db, part, 'expired', detail='lease expired')
+        if part is not None:
+            finish(
+                db,
+                PartRef(job=part['job'], id=part['id'], attempt=part['attempt']),
+                'expired',
+                detail='lease expired',
+            )
