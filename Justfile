@@ -31,14 +31,14 @@ down:
 
 # Полный сценарий защиты: отказ воркера, отмена, приоритеты, метрики.
 demo:
-    uv run python -m tests.demo
+    uv run python -m tests.integration.demo
 
 # Дымовой прогон стека: задача считается, цифры сходятся, убитый воркер не
 # теряет задачу.
 smoke:
-    uv run python -m tests.smoke
+    uv run python -m tests.integration.smoke
 
 # Схема на настоящем Postgres: миграции применяются, ограничения держат,
 # повторное применение ничего не ломает.
 check-migrations:
-    uv run python -m tests.migrations
+    uv run python -m tests.integration.migrations

@@ -48,17 +48,36 @@ just type
 just test
 ```
 
+## Структура проекта
+
+```text
+mini_cluster/            пакет приложения
+  api.py                 HTTP API на FastAPI
+  db.py                  подключение к PostgreSQL, миграции, помощники SQL
+  endpoints.py           пути HTTP API для маршрутов и клиентских сценариев
+  model.py               проверка входа, разбиение задачи, расчёт Монте-Карло
+  scheduler.py           постановка, выдача и завершение попыток, отмена
+  worker.py              цикл воркера и дочерние процессы
+  types.py               типы домена: состояния, параметры, строки запросов
+  sql/migrations/        DDL-миграции схемы
+  sql/queries/           SQL-запросы приложения и отчётности
+tests/
+  test_model.py          юнит-тесты без базы
+  integration/           сценарии на живом стеке и настоящем PostgreSQL
+  sql/                   SQL-сценарии проверок
+```
+
 ## Схема и SQL
 
 ```text
 jobs 1 ── N parts 1 ── N attempts N ── 1 workers
 ```
 
-`jobs` хранит пользовательский ввод, временные отметки и единственный итог; `parts` — порядок, фактическое число точек, производный seed и число попаданий; `attempts` — неизменяемую принадлежность попытки к части и воркеру, срок аренды и исход; `workers` — идентификатор контейнера, ёмкость и последнее подтверждение работоспособности. Ограничения в [DDL](sql/001_schema.sql): внешние ключи, допустимые состояния и диапазоны, уникальные `(job,ordinal)`, `(part,number)`, максимум одна активная попытка части. Миграции выполняются API в транзакции под advisory lock; список применённых файлов хранит `migrations`. Запросы для отчётности: [статистика](sql/statistics.sql), [метрики](sql/metrics.sql), [выбор задачи](sql/claim.sql).
+`jobs` хранит пользовательский ввод, временные отметки и единственный итог; `parts` — порядок, фактическое число точек, производный seed и число попаданий; `attempts` — неизменяемую принадлежность попытки к части и воркеру, срок аренды и исход; `workers` — идентификатор контейнера, ёмкость и последнее подтверждение работоспособности. Ограничения в [DDL](mini_cluster/sql/migrations/001_schema.sql): внешние ключи, допустимые состояния и диапазоны, уникальные `(job,ordinal)`, `(part,number)`, максимум одна активная попытка части. Миграции выполняются API в транзакции под advisory lock; список применённых файлов хранит `migrations`. Запросы для отчётности: [статистика](mini_cluster/sql/queries/statistics.sql), [метрики](mini_cluster/sql/queries/metrics.sql), [выбор задачи](mini_cluster/sql/queries/claim.sql).
 
 ```powershell
-Get-Content sql/statistics.sql -Raw | docker compose exec -T db psql -U cluster -d cluster
-Get-Content tests/capacity.sql -Raw | docker compose exec -T db psql -U cluster -d cluster
+Get-Content mini_cluster/sql/queries/statistics.sql -Raw | docker compose exec -T db psql -U cluster -d cluster
+Get-Content tests/sql/capacity.sql -Raw | docker compose exec -T db psql -U cluster -d cluster
 docker compose logs worker
 docker stats --no-stream
 ```
@@ -78,20 +97,20 @@ docker stats --no-stream
 ```powershell
 uv sync --locked
 just test                   # юнит-тесты: разбиение на части и проверка входных данных
-uv run python -m tests.demo       # действительно убивает один из контейнеров; в конце возвращает воркеры
-uv run python -m tests.smoke      # короткая версия: задача считается, убитый воркер задачу не теряет
-Get-Content tests/fencing.py -Raw | docker compose exec -T api python -
-Get-Content tests/fairness.sql -Raw | docker compose exec -T db psql -v ON_ERROR_STOP=1 -U cluster -d cluster
-uv run python -m tests.benchmark  # меняет количество и CPU воркеров; в конце возвращает три
-uv run python -m tests.database   # проверяет восстановление и планы в отдельном временном PostgreSQL
-uv run python -m tests.persistence # пересоздаёт контейнеры, сравнивает результат задачи из demo.py
-uv run python -m tests.results     # формирует числовой раздел отчёта из сохранённых измерений
+uv run python -m tests.integration.demo        # действительно убивает один из контейнеров; в конце возвращает воркеры
+uv run python -m tests.integration.smoke       # короткая версия: задача считается, убитый воркер задачу не теряет
+Get-Content tests/integration/fencing.py -Raw | docker compose exec -T api python -
+Get-Content tests/sql/fairness.sql -Raw | docker compose exec -T db psql -v ON_ERROR_STOP=1 -U cluster -d cluster
+uv run python -m tests.integration.benchmark   # меняет количество и CPU воркеров; в конце возвращает три
+uv run python -m tests.integration.database    # проверяет восстановление и планы в отдельном временном PostgreSQL
+uv run python -m tests.integration.persistence # пересоздаёт контейнеры, сравнивает результат задачи из demo.py
+uv run python -m tests.integration.results     # формирует числовой раздел отчёта из сохранённых измерений
 ```
 
 `just` — GNU-совместимый исполнитель рецептов; на Windows ему нужен `sh` из Git Bash, без него вызов выглядит как `just --shell cmd --shell-arg /c test`, и локальные хуки `pre-commit` тоже не запустятся. Рецепты описаны в `Justfile`, те же команды повторяет конвейер.
 
-`database.py` запускает чистый экземпляр без опубликованного порта, проверяет отсутствие `jobs`, передаёт бинарный `pg_dump -Fc` в `pg_restore -e` через временный файл, сравнивает счётчики и контрольные суммы записей. Синтетические данные создаются только в восстановленном экземпляре, внутри откатываемой транзакции. Для постоянной копии воспользуйтесь `docker compose exec -T db pg_dump -Fc -U cluster -f /tmp/cluster.dump cluster`, затем `docker compose cp db:/tmp/cluster.dump ./cluster.dump`. Бинарный дамп не пропускайте через текстовый конвейер PowerShell.
+`tests/integration/database.py` запускает чистый экземпляр без опубликованного порта, проверяет отсутствие `jobs`, передаёт бинарный `pg_dump -Fc` в `pg_restore -e` через временный файл, сравнивает счётчики и контрольные суммы записей. Синтетические данные создаются только в восстановленном экземпляре, внутри откатываемой транзакции. Для постоянной копии воспользуйтесь `docker compose exec -T db pg_dump -Fc -U cluster -f /tmp/cluster.dump cluster`, затем `docker compose cp db:/tmp/cluster.dump ./cluster.dump`. Бинарный дамп не пропускайте через текстовый конвейер PowerShell.
 
 Проверка сохранности тома: дождитесь `done`, запишите `id` и `hits`, выполните `docker compose down`, затем `docker compose up -d --wait` и повторите `GET /jobs/<id>`. `down` сохраняет `pgdata`; `down -v` удаляет данные. Полная остановка стенда — `docker compose down`.
 
-Для защиты: показать одну задачу и её части; затем историю с `expired → done`, график, планы и восстановленную контрольную сумму. Для индивидуального изменения удобно поменять лимит `WORKER_CPUS` и проверить `docker inspect`, либо объяснить, что произойдёт при исключении проверки `expires` в `scheduler.finish`.
+Для защиты: показать одну задачу и её части; затем историю с `expired → done`, график, планы и восстановленную контрольную сумму. Для индивидуального изменения удобно поменять лимит `WORKER_CPUS` и проверить `docker inspect`, либо объяснить, что произойдёт при исключении проверки `expires` в `mini_cluster.scheduler.finish`.

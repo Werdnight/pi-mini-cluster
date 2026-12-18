@@ -1,24 +1,29 @@
+from __future__ import annotations
+
 import multiprocessing as mp
 import socket
 import sys
 import time
+from multiprocessing.connection import _ConnectionBase
+from typing import Any
 
-from db import CAPACITY, connect
-from model import count_hits
-from scheduler import LEASE, claim, finish, recover
+from mini_cluster.db import CAPACITY, connect
+from mini_cluster.model import count_hits
+from mini_cluster.scheduler import LEASE, claim, finish, recover
+from mini_cluster.types import PartTask
 
 WORKER = socket.gethostname()
 
 
-def compute(pipe, points, seed):
+def compute(pipe: _ConnectionBase[Any, Any], points: int, seed: int) -> None:
     try:
         pipe.send(count_hits(points, seed))
     finally:
         pipe.close()
 
 
-def run():
-    active = {}
+def run() -> None:
+    active: dict[int, tuple[PartTask, mp.Process, _ConnectionBase[Any, Any]]] = {}
     with connect() as db:
         db.execute(
             'INSERT INTO workers(id,capacity) VALUES(%s,%s) ON CONFLICT(id) DO UPDATE SET capacity=excluded.capacity,seen=now()',

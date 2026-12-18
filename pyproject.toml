@@ -43,12 +43,10 @@ ignore = ["E501"]
 
 [tool.ruff.lint.per-file-ignores]
 # Сценарии испытаний печатают отчёты и поднимают одноразовые контейнеры.
-"tests/*" = ["B011"]
+"tests/**" = ["B011"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["mini_cluster", "tests"]
 
 [tool.ty.environment]
 python-version = "3.12"
-
-[tool.ty.rules]
-# Значения из psycopg приходят как словари без объявленных ключей: их тип
-# известен только по месту использования.
-possibly-unresolved-reference = "ignore"

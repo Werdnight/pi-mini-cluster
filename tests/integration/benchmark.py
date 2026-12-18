@@ -4,7 +4,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any
 
-from tests.demo import OUT, cmd, save, submit, wait
+from tests.integration.demo import OUT, cmd, save, submit, wait
 
 
 @dataclass
@@ -31,7 +31,7 @@ class Measurement:
 
 def cgroup_counters(ids: list[str]) -> tuple[int, int]:
     """Суммарные CPU-секунды и число периодов ограничения по контейнерам."""
-    stats = []
+    stats: list[dict[str, str]] = []
     for container in ids:
         values = cmd('docker', 'exec', container, 'cat', '/sys/fs/cgroup/cpu.stat')
         stats.append(dict(line.split() for line in values.splitlines()))

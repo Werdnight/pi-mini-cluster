@@ -3,21 +3,22 @@
 import json
 import re
 from statistics import median
+from typing import Any
 
-from tests.demo import OUT
+from tests.integration.demo import OUT
 
 
-def load(name):
+def load(name: str) -> Any:
     return json.loads((OUT / name).read_text(encoding='utf-8-sig'))
 
 
-def main():
-    trial = load('failure.json')
+def main() -> None:
+    trial: dict[str, Any] = load('failure.json')
     job = trial['job']
     expired = [a for a in trial['attempts'] if a['outcome'] == 'expired']
     assert expired and all(p['state'] == 'done' for p in trial['parts'])
     plans = (OUT / 'plans.txt').read_text(encoding='utf-8')
-    times = re.findall(r'Execution Time: ([\d.]+) ms', plans)
+    times: list[str] = re.findall(r'Execution Time: ([\d.]+) ms', plans)
     assert len(times) == 2
     output = [
         '# Протокол измерений',
@@ -39,7 +40,7 @@ def main():
         '| Воркеры × CPU | Три запуска, с | Медиана, с | Ускорение к одному | CPU-с, медиана | Периоды ограничения, медиана |',
         '|---|---|---:|---:|---:|---:|',
     ]
-    bench = load('benchmark.json')
+    bench: list[dict[str, Any]] = load('benchmark.json')
     for r in bench:
         n = r['workers']
         scores = ', '.join(f'{v:.2f}' for v in r['times'])
