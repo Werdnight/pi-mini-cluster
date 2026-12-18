@@ -42,3 +42,8 @@ smoke:
 # повторное применение ничего не ломает.
 check-migrations:
     uv run python -m tests.migrations
+
+# Токены на настоящей базе: выпуск, ротация, отзыв, в базе только хеш.
+# Скрипт идёт внутрь контейнера API: у базы нет опубликованного порта.
+check-auth:
+    docker compose exec -T api python - < tests/auth_db.py
