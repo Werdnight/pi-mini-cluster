@@ -29,7 +29,9 @@ package = false
 # грамматику, с которой работает контейнер.
 target-version = "py312"
 line-length = 120
-extend-exclude = ["evidence"]
+# `evidence` — измерения, `docs` — спецификации и планы: это не исходный код,
+# и ruff форматирует Python-блоки внутри Markdown.
+extend-exclude = ["evidence", "docs"]
 
 [tool.ruff.format]
 # Код написан в одинарных кавычках: переформатировать его целиком — большой

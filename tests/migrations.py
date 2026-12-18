@@ -39,9 +39,36 @@ def main():
         again = [r['name'] for r in conn.execute(db.sql('SELECT name FROM migrations ORDER BY name')).fetchall()]
         assert again == files, f'повторное применение изменило список: {again}'
 
-        for table in ('jobs', 'parts', 'attempts', 'workers'):
+        for table in ('jobs', 'parts', 'attempts', 'workers', 'tokens'):
             row = db.one(conn, 'SELECT to_regclass(%s) IS NOT NULL AS t', (table,))
             assert row['t'], f'нет таблицы {table}'
+
+        # У воркера появляется ссылка на выпустивший его токен.
+        row = db.one(
+            conn,
+            "SELECT count(*) n FROM information_schema.columns WHERE table_name='workers' AND column_name='token_id'",
+        )
+        assert row['n'] == 1, 'нет колонки workers.token_id'
+
+        # Роль токена ограничена двумя значениями.
+        expect(
+            conn,
+            'CheckViolation',
+            "INSERT INTO tokens(name,role,token_hash) VALUES('bad-role','admin',decode('00','hex'))",
+        )
+        # Один хеш — один токен.
+        conn.execute(db.sql("INSERT INTO tokens(name,role,token_hash) VALUES('probe','worker',decode('00','hex'))"))
+        expect(
+            conn,
+            'UniqueViolation',
+            "INSERT INTO tokens(name,role,token_hash) VALUES('probe-2','worker',decode('00','hex'))",
+        )
+        # Имя токена уникально: выпуск с тем же именем — это ротация, а не вторая строка.
+        expect(
+            conn,
+            'UniqueViolation',
+            "INSERT INTO tokens(name,role,token_hash) VALUES('probe','worker',decode('01','hex'))",
+        )
 
         # CHECK-ограничения jobs: точки, приоритет, состояние, попадание в круг.
         expect(
@@ -77,6 +104,8 @@ def main():
         )['id']
         part = db.one(conn, 'INSERT INTO parts(job,ordinal,points,seed) VALUES(%s,0,10,1) RETURNING id', (job,))['id']
         conn.execute(db.sql("INSERT INTO workers(id,capacity) VALUES('ci-worker',1) ON CONFLICT(id) DO NOTHING"))
+        # Ссылка воркера на несуществующий токен — нельзя.
+        expect(conn, 'ForeignKeyViolation', "UPDATE workers SET token_id=999999 WHERE id='ci-worker'")
 
         # Попытка с номером повторяется — уникальный индекс.
         conn.execute(
