@@ -1,44 +1,41 @@
-# Инструменты приходят из зафиксированной группы `dev` в pyproject.toml, а не
-# из `uvx`: «плавающая» версия однажды сломает проверку в день, когда
-# репозиторий не менялся.
+set dotenv-load
 
-# Стиль: линтер и форматтер, оба из lock-файла.
-style:
-    uv run ruff check . && uv run ruff format --check .
+default:
+    @just --list
 
-# Типы: интерпретатор 3.12 — тот же, что в образе.
-type:
-    uv run ty check .
-
-# Юнит-тесты: разбиение на части и проверка входных данных, без базы.
-test:
-    uv run python -m unittest discover -s tests -v
-
-# Локальный форматтер: то, что `style` проверяет.
-format:
-    uv run ruff check . --fix && uv run ruff format .
-
-# --- стек ---
-
-build:
-    docker compose build
+init:
+    test ! -e .env && (umask 077; sed "s/^POSTGRES_PASSWORD=$/POSTGRES_PASSWORD=$(openssl rand -hex 24)/" .env.example > .env)
 
 up:
-    docker compose up -d --wait
+    docker compose up -d --build --wait
 
 down:
     docker compose down
 
-# Полный сценарий защиты: отказ воркера, отмена, приоритеты, метрики.
-demo:
-    uv run python -m tests.integration.demo
+logs:
+    docker compose logs -f api worker
 
-# Дымовой прогон стека: задача считается, цифры сходятся, убитый воркер не
-# теряет задачу.
-smoke:
-    uv run python -m tests.integration.smoke
+stats:
+    docker compose exec -T db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" < backend/stats.sql
+    docker stats --no-stream
 
-# Схема на настоящем Postgres: миграции применяются, ограничения держат,
-# повторное применение ничего не ломает.
-check-migrations:
-    uv run python -m tests.integration.migrations
+backup:
+    docker compose exec -T db pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc > cluster.dump
+
+restore:
+    docker compose --profile restore up -d --force-recreate --wait restore
+    docker compose --profile restore exec -T restore pg_restore --no-owner -e -U "$POSTGRES_USER" -d "$POSTGRES_DB" < cluster.dump
+    for service in db restore; do docker compose --profile restore exec -T "$service" psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" < backend/digest.sql; done
+
+plans:
+    docker compose --profile restore exec -T restore psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v claim="$(cat backend/claim.sql)" < backend/plans.sql
+
+client:
+    PYTHONPATH=backend python3 -c 'import api,json; print(json.dumps(api.app.openapi()))' > frontend/openapi.json
+    npx orval --config frontend/orval.config.ts
+
+trial:
+    docker compose --profile restore up -d --wait restore
+    docker compose --profile restore exec -T restore dropdb -U "$POSTGRES_USER" --if-exists trial
+    docker compose --profile restore exec -T restore createdb -U "$POSTGRES_USER" trial
+    docker compose --profile restore run --build --rm --no-deps trial
