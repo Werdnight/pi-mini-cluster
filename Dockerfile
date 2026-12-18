@@ -4,11 +4,10 @@ WORKDIR /app
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never PYTHONUNBUFFERED=1
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-cache --no-install-project
-COPY *.py ./
-COPY sql sql
+COPY mini_cluster ./mini_cluster
 ENV PATH="/app/.venv/bin:$PATH"
 USER nobody
 FROM base AS api
-CMD ["python","api.py"]
+CMD ["python","-m","mini_cluster.api"]
 FROM base AS worker
-CMD ["python","worker.py"]
+CMD ["python","-m","mini_cluster.worker"]
