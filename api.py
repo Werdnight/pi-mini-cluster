@@ -293,6 +293,25 @@ async def work_register(request: Request, token: dict = Depends(WORKER)):
     return reply(status, payload)
 
 
+async def watch_disconnect(request: Request, gone: asyncio.Event) -> None:
+    """Отметить, что клиент отключился, пока сервер держал запрос.
+
+    Тело запроса уже прочитано, поэтому следующее сообщение от сервера
+    соединения — только `http.disconnect`. Событие ставится, и выдача работы
+    прекращается: отдавать работу тому, кто её уже не заберёт, незачем.
+    """
+    try:
+        while True:
+            message = await request.receive()
+            if message.get('type') == 'http.disconnect':
+                gone.set()
+                return
+    except asyncio.CancelledError:
+        raise
+    except Exception:  # наблюдатель не должен ронять запрос
+        gone.set()
+
+
 @app.post('/work/claim')
 async def work_claim(request: Request, token: dict = Depends(WORKER)):
     try:
@@ -301,28 +320,35 @@ async def work_claim(request: Request, token: dict = Depends(WORKER)):
     except (json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
         return error(400, f'ожидается {{worker, free}}: {exc}')
     await run_in_threadpool(require_own_worker, name, token['id'])
+    gone = asyncio.Event()
+    watcher = asyncio.create_task(watch_disconnect(request, gone))
     deadline = time.monotonic() + CLAIM_WAIT
-    while True:
-        WAKE.clear()
-        part = await run_in_threadpool(claim, name, free)
-        if part:
-            return reply(
-                200,
-                {
-                    'attempt': part['attempt'],
-                    'job': part['job'],
-                    'part': part['id'],
-                    'points': part['points'],
-                    'seed': part['seed'],
-                    'slots': part['slots'],
-                    'lease': LEASE_SECONDS,
-                },
-            )
-        remaining = deadline - time.monotonic()
-        if remaining <= 0:
-            return Response(status_code=204)
-        with suppress(TimeoutError):
-            await asyncio.wait_for(WAKE.wait(), timeout=min(CLAIM_POLL, remaining))
+    try:
+        while True:
+            if gone.is_set():
+                return Response(status_code=204)
+            WAKE.clear()
+            part = await run_in_threadpool(claim, name, free)
+            if part:
+                return reply(
+                    200,
+                    {
+                        'attempt': part['attempt'],
+                        'job': part['job'],
+                        'part': part['id'],
+                        'points': part['points'],
+                        'seed': part['seed'],
+                        'slots': part['slots'],
+                        'lease': LEASE_SECONDS,
+                    },
+                )
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return Response(status_code=204)
+            with suppress(TimeoutError):
+                await asyncio.wait_for(WAKE.wait(), timeout=min(CLAIM_POLL, remaining))
+    finally:
+        watcher.cancel()
 
 
 @app.post('/work/renew')

@@ -7,6 +7,7 @@
 import json
 import multiprocessing as mp
 import os
+import signal
 import socket
 import ssl
 import sys
@@ -29,6 +30,22 @@ POLL = 0.2
 ACTIVE: dict[int, tuple[dict, mp.Process, object]] = {}
 LOCK = threading.Lock()
 STOP = threading.Event()
+# Код возврата: по умолчанию — «работать дальше бессмысленно», по сигналу —
+# «остановились как просили».
+EXIT_CODE = 1
+
+
+def on_signal(signum, _frame):
+    """Остановиться по SIGTERM или SIGINT.
+
+    Воркер — первый процесс в контейнере, а ядро не применяет к первому
+    процессу обычные действия сигналов: без обработчика SIGTERM просто
+    игнорировался бы, и контейнер убивали SIGKILL. С обработчиком воркер
+    выходит сам, а его попытку API закроет по истёкшей аренде.
+    """
+    global EXIT_CODE
+    EXIT_CODE = 0
+    STOP.set()
 
 
 class AuthFailed(Exception):
@@ -201,6 +218,8 @@ def health():
 def run():
     if not TOKEN:
         raise SystemExit('WORKER_TOKEN обязателен: попросите у администратора токен роли worker')
+    signal.signal(signal.SIGTERM, on_signal)
+    signal.signal(signal.SIGINT, on_signal)
     try:
         register()
     except AuthFailed:
@@ -208,7 +227,7 @@ def run():
     for target in (claim_loop, supervisor_loop):
         threading.Thread(target=target, daemon=True).start()
     STOP.wait()
-    raise SystemExit(1)
+    raise SystemExit(EXIT_CODE)
 
 
 if __name__ == '__main__':
