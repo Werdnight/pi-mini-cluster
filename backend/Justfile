@@ -1,0 +1,27 @@
+# Команды backend. Запуск из корня: just --justfile backend/Justfile <рецепт>
+set positional-arguments := true
+set working-directory := '.'
+
+## линтер и форматтер
+style:
+    uv run ruff check . && uv run ruff format --check .
+
+## проверка типов
+type:
+    uv run ty check .
+
+## юнит-тесты обработчиков (без базы и Docker)
+test:
+    uv run python -m unittest discover -s tests -v
+
+## форматирование кода
+format:
+    uv run ruff check . --fix && uv run ruff format .
+
+## применить миграции к БД из DATABASE_URL (без Docker)
+check-migrations:
+    uv run python -m app.cli.migrate
+
+## дымовой прогон поднятого стека: задача считается, итог сходится
+smoke:
+    uv run python tests/smoke_stack.py

@@ -1,116 +1,227 @@
 # Мини-кластер вычислительных задач
 
-Учебный проект на оценку «5». HTTP API на FastAPI принимает задачу Монте-Карло, PostgreSQL хранит очередь, несколько контейнеров Python независимо забирают её части. [Отчёт и результаты](REPORT.md).
+Учебная модель вычислительного кластера: приём задач, очередь в PostgreSQL,
+распределённое выполнение частей на нескольких воркерах, приоритеты, отмена,
+восстановление после отказа, метрики и планы запросов.
 
-## Запуск с нуля
+**Заявленный уровень: 5** (включает уровни 3 и 4).
 
-Нужны Docker с Linux-контейнерами, Docker Compose v2 или новее и uv. Для первого запуска нужен доступ к Docker Hub, GHCR (`ghcr.io` — образ с uv) и PyPI: зависимости зафиксированы в `pyproject.toml` и `uv.lock`, а `Dockerfile` собирает окружение через `uv sync --frozen`. На хосте uv нужен для проверок и сценариев; `.python-version` задаёт Python 3.12. Команды ниже — PowerShell из каталога проекта.
+| Слой | Технологии |
+| --- | --- |
+| API и воркеры | Python 3.12, FastAPI, pydantic + pydantic-settings, asyncpg, logging |
+| База данных | PostgreSQL 16, SQL-миграции, очередь без брокера (SKIP LOCKED) |
+| Frontend | React 18 + TypeScript, Vite, @tanstack/react-query, клиент сгенерирован **orval** |
+| Раздача | **Caddyfile** (статика + reverse_proxy `/api`), ротация access-лога |
+| Оркестрация | Docker Compose (якоря без дублирования), Dockerfile в `backend/` и `frontend/` |
+| Команды | **Justfile** |
 
-```powershell
-# Только при первом запуске: пароль не попадает в Git. Не заменяйте .env у существующей базы.
-if (!(Test-Path .env)) { Set-Content -Encoding ascii .env ('POSTGRES_PASSWORD='+[guid]::NewGuid().ToString('N')) }
-docker compose up -d --build --wait
-docker compose ps
-$api='http://127.0.0.1:18763'
-$id=(Invoke-RestMethod "$api/jobs" -Method Post -ContentType application/json -Body '{"points":12000000,"seed":42,"chunk":1000000,"slots":1,"priority":3}').id
-Invoke-RestMethod "$api/jobs/$id"
-Invoke-RestMethod "$api/jobs/$id/parts"
-Invoke-RestMethod "$api/jobs/$id/attempts"
-Invoke-RestMethod "$api/metrics"
+---
+
+## 1. Быстрый старт
+
+```bash
+cp .env.example .env     # задайте POSTGRES_PASSWORD и параметры кластера
+just up                  # db -> migrate -> api -> worker × WORKER_REPLICAS -> frontend
+just demo                # очередь из четырёх демонстрационных задач
+just report              # состояния, метрики, воркеры
 ```
 
-Linux/macOS: `test -f .env || (umask 077; echo "POSTGRES_PASSWORD=$(openssl rand -hex 32)" > .env)`; команды `docker compose` те же. Пример отправки: `curl -s -H 'Content-Type: application/json' -d '{"points":1000000,"seed":42}' http://127.0.0.1:18763/jobs`. Прочитайте `id`, затем `GET /jobs/<id>` до `done`. Число π и средние метрики точного SQL-типа `numeric` выдаются десятичными строками; `hits` — целое. До успеха `pi` равен `null`.
+* API: <http://localhost:8000> (OpenAPI: `/api/docs`)
+* Интерфейс: <http://localhost:8080>
+* PostgreSQL на хосте: `127.0.0.1:5432` (только локально)
 
-`points` (1…10¹⁰) и `seed` (0…2⁶³−1) обязательны. Необязательные целые: `chunk` (размер части 1…10⁹, по умолчанию 10⁶, максимум 10 000 частей), `priority` (0…9, по умолчанию 0), `slots` (1…`WORKER_SLOTS`, по умолчанию 1). Для ошибки параметров возвращается HTTP 400; для отсутствующей задачи — 404. `DELETE /jobs/<id>` отменяет задачу; повторный вызов для терминального состояния возвращает это состояние. API доступен только на loopback, база — только внутри сети Compose. Интерактивная документация OpenAPI — `GET /docs` (схема — `/openapi.json`) на том же loopback-порту. `.env.example` перечисляет настройки. При смене `API_PORT` поменяйте адрес и задайте `$env:API_PORT` перед испытаниями.
+Полезные команды: `just ps`, `just logs`, `just scale 4`, `just kill-worker`,
+`just stop-worker`, `just seed 100000`, `just explain`, `just bench`, `just backup`,
+`just down` (данные в томе сохраняются), `just destroy` (тома удаляются).
 
-## Конвейер CI/CD
+---
 
-Проверки описаны один раз — в `Justfile`, и конвейер только вызывает рецепты: `just style`, `just type`, `just test`, `just check-migrations`, `just smoke` значат одно и то же в терминале и в CI. Версии зависимостей приложения (`fastapi`, `uvicorn`, `psycopg`) и инструментов закреплены в `uv.lock` (`ruff 0.17.8`, `ty 1.5.0`), поэтому результат не зависит от того, что стоит на машине. `pre-commit` повторяет стиль и типы до пуша.
+## 2. Структура репозитория
 
-`.github/workflows/ci.yml` — конвейер, стадии `check → test → build` и публикация:
-
-| Задача | Стадия | Что делает |
-|---|---|---|
-| `style` | check | `ruff check` и `ruff format --check` |
-| `types` | check | `ty check` на интерпретаторе 3.12 — том же, что в образе |
-| `unit` | test | юнит-тесты: разбиение на части и проверка входных данных |
-| `migrations` | test | схема на настоящем Postgres 17: миграции применяются один раз, ограничения, внешние ключи и частичные индексы держат |
-| `stack` | test | живой стек: задача считается, сумма частей сходится с независимым пересчётом по seed, убитый воркер задачу не теряет; сверх того — проверка fencing внутри контейнера API |
-| `build` | build | оба образа собираются тем же Dockerfile, что и `docker compose build`, и никуда не публикуются: сломанный Dockerfile должен ломать проверку, а не следующее развёртывание |
-| `publish` | publish | образы `api` и `worker` публикуются в GHCR (`ghcr.io/werdnight/pi-mini-cluster/…`) из ветки `main` и только после всех проверок |
-
-Локально то же самое:
-
-```powershell
-uv sync --locked
-just style
-just type
-just test
+```
+backend/
+  Dockerfile               # один образ: API, миграции, воркеры
+  pyproject.toml, uv.lock  # зависимости backend (uv): fastapi, uvicorn, pydantic, asyncpg
+  Justfile                 # команды backend: style, type, test, smoke, миграции
+  migrations/001_init.sql  # таблицы, FK, CHECK, уникальные ограничения
+  migrations/002_indexes.sql
+  tests/                   # юнит-тесты обработчиков и дымовой прогон стека
+  app/
+    api/                   # FastAPI: app.py, routes.py, metrics.py
+    core/                  # settings.py (pydantic-settings), logging.py (ротация логов)
+    db/                    # pool.py (asyncpg), repository.py (весь SQL кластера)
+    tasks/                 # protocol.py (TaskHandler + реестр), worker.py, handlers/
+    cli/                   # migrate.py (SQL-миграции), seed.py (100 000 записей)
+    utils.py               # общие вспомогательные функции
+frontend/
+  Dockerfile               # node build -> Caddy
+  Caddyfile                # статика, reverse_proxy /api, ротация лога
+  Justfile                 # команды frontend: gen, install, dev, build, typecheck
+  orval.config.ts          # генерация API-клиента из openapi.json
+  src/api/generated.ts     # сгенерировано орвалом (не редактировать вручную)
+docker-compose.yml         # якоря x-* : окружение, логи, рестарт, сборка
+Justfile                   # общие команды стека (Docker Compose)
+.env.example               # пример конфигурации без секретов
+.github/workflows/ci.yml   # CI: проверки, сборка образов, публикация в GHCR
 ```
 
-## Структура проекта
+---
 
-```text
-mini_cluster/            пакет приложения
-  api.py                 HTTP API на FastAPI
-  db.py                  подключение к PostgreSQL, миграции, помощники SQL
-  endpoints.py           пути HTTP API для маршрутов и клиентских сценариев
-  model.py               проверка входа, разбиение задачи, расчёт Монте-Карло
-  scheduler.py           постановка, выдача и завершение попыток, отмена
-  worker.py              цикл воркера и дочерние процессы
-  types.py               типы домена: состояния, параметры, строки запросов
-  sql/migrations/        DDL-миграции схемы
-  sql/queries/           SQL-запросы приложения и отчётности
-tests/
-  test_model.py          юнит-тесты без базы
-  integration/           сценарии на живом стеке и настоящем PostgreSQL
-  sql/                   SQL-сценарии проверок
+## 3. Модель данных
+
+* **workers** — воркеры: `cpu_slots`, `concurrency`, `last_heartbeat`, `status`.
+* **tasks** — задачи: `kind`, `payload` (JSONB), `priority`, `cpu_slots`,
+  `part_count`, `chunk_points`, `split_seed` (параметры разбиения),
+  `status` (`queued → running → completed | failed | canceled`, плюс `cancelling`),
+  `result`, `error`, времена.
+* **task_parts** — детерминированные части: `idx`, `seed`, `points`, `params` (JSONB),
+  `metric`/`weight`, `status`, `worker_id`, `attempt_id`, `retries`,
+  `UNIQUE (task_id, idx)`.
+* **attempts** — история попыток: `attempt_no`, `state`
+  (`running/succeeded/failed/lost/stale/canceled`), `duration_ms`, `error`.
+* **results** — единственный итог задачи: **PK по `task_id`**.
+* **schema_migrations** — применённые миграции.
+
+Ограничения: `CHECK (points > 0)`, `CHECK (priority BETWEEN -10 AND 10)`,
+`CHECK (cpu_slots > 0)`, внешние ключи с `ON DELETE CASCADE/SET NULL`.
+
+---
+
+## 4. Как это работает
+
+### Захват части (границы транзакции)
+
+```sql
+WITH used AS (
+    SELECT COALESCE(SUM(p2.cpu_slots), 0)::int AS slots
+      FROM task_parts p2 WHERE p2.worker_id = $1 AND p2.status = 'running'
+)
+UPDATE task_parts p
+   SET status = 'running', worker_id = $1, attempt_id = $2, started_at = now()
+  FROM used u
+ WHERE p.id = (
+         SELECT cand.id
+           FROM task_parts cand
+           JOIN tasks t ON t.id = cand.task_id
+          WHERE cand.status = 'queued'
+            AND t.status IN ('queued', 'running')
+            AND t.cancel_requested_at IS NULL
+            AND u.slots + cand.cpu_slots <= $3          -- ёмкость воркера
+          ORDER BY (t.priority + LEAST(50, FLOOR(EXTRACT(EPOCH FROM (now() - t.created_at)) / $4))::int) DESC,
+                   t.created_at, cand.idx               -- приоритет + старение
+          FOR UPDATE OF cand SKIP LOCKED                -- не блокируем других воркеров
+          LIMIT 1)
+RETURNING p.*;
 ```
 
-## Схема и SQL
+* Транзакция закрывается сразу после захвата — **блокировка строки не
+  удерживается во время вычисления**.
+* История попытки (`INSERT INTO attempts`) создаётся в той же транзакции.
+* Фиксация результата — отдельная короткая транзакция с условием
+  `WHERE id = $part AND attempt_id = $attempt AND status = 'running'`:
+  устаревшая попытка не пишет данные и получает исход `stale`.
+* Итог собирается под блокировкой строки задачи; запись в `results` —
+  `INSERT … ON CONFLICT (task_id) DO NOTHING`, поэтому второго итога не бывает.
 
-```text
-jobs 1 ── N parts 1 ── N attempts N ── 1 workers
-```
+### Восстановление после отказа
 
-`jobs` хранит пользовательский ввод, временные отметки и единственный итог; `parts` — порядок, фактическое число точек, производный seed и число попаданий; `attempts` — неизменяемую принадлежность попытки к части и воркеру, срок аренды и исход; `workers` — идентификатор контейнера, ёмкость и последнее подтверждение работоспособности. Ограничения в [DDL](mini_cluster/sql/migrations/001_schema.sql): внешние ключи, допустимые состояния и диапазоны, уникальные `(job,ordinal)`, `(part,number)`, максимум одна активная попытка части. Миграции выполняются API в транзакции под advisory lock; список применённых файлов хранит `migrations`. Запросы для отчётности: [статистика](mini_cluster/sql/queries/statistics.sql), [метрики](mini_cluster/sql/queries/metrics.sql), [выбор задачи](mini_cluster/sql/queries/claim.sql).
+Воркер шлёт heartbeat каждые `WORKER_HEARTBEAT_INTERVAL_S`. Reaper в API-процессе
+каждые `REAPER_INTERVAL_S` находит попытки, чей воркер молчит дольше
+`WORKER_HEARTBEAT_TIMEOUT_S`, помечает их `lost`, а части возвращает в очередь
+(или в `failed`, если исчерпан `MAX_ATTEMPTS`).
 
-```powershell
-Get-Content mini_cluster/sql/queries/statistics.sql -Raw | docker compose exec -T db psql -U cluster -d cluster
-Get-Content tests/sql/capacity.sql -Raw | docker compose exec -T db psql -U cluster -d cluster
-docker compose logs worker
-docker stats --no-stream
-```
+### Приоритеты без голода
 
-## Почему очередь корректна
+Эффективный приоритет = `priority + LEAST(50, elapsed / PRIORITY_AGING_SECONDS)`:
+задача с приоритетом −10 стартует раньше, чем через полчаса ожидания.
 
-1. Создание задачи и всех её частей — одна транзакция. Воркер резервирует слоты под блокировкой своей строки, затем выполняет `FOR UPDATE OF j SKIP LOCKED`: другой диспетчер пропустит занятую строку родителя. Выбор части, создание попытки и смена состояния фиксируются вместе. Вычисление начинается **после COMMIT** в дочернем процессе, который не открывает соединений с БД. Несколько воркеров могут рассчитывать разные части одной задачи.
-2. Все операции, меняющие результат или состав активных частей, сначала блокируют родительскую задачу. Для завершения нужны одновременно действующий номер записи попытки, исход `active` и неистёкшая аренда по часам PostgreSQL. Воркер продлевает аренду на 6 секунд, пока дочерний процесс жив. Просроченную попытку любой диспетчер закрывает как `expired`; задание части выдаётся заново. После трёх неудачных попыток часть и родитель завершаются ошибкой, остальные незаконченные части отменяются. Повторный запуск расчёта допустим, повторная публикация — нет.
-3. Последняя часть публикует `SUM(hits)` только при `bool_and(state='done')`. Формула — `4 × Σhits / Σpoints`, а не среднее оценок частей. Деление на части фиксировано; seed части — старшие 63 бита SHA-256 от ASCII `seed:ordinal`. При том же разбиении и реализации число воркеров и повторы не меняют результат. Изменение `chunk` меняет последовательности точек.
-4. Сортировка по `время_поступления_в_секундах − 10 × priority`, затем `id`. Старейшая задача с приоритетом 0 обгоняет любую задачу приоритета 9, поступившую более чем на 90 секунд позже. Гарантия предполагает доступность воркера нужной ёмкости и конечность ранее поставленной работы. Слоты — **резерв ёмкости**, а не обещание распараллелить один расчёт: часть занимает один процесс и резервирует запрошенное число слотов; контейнер ограничивается отдельно через cgroups.
-5. Отмена приобретает ту же блокировку родителя: либо успел зафиксироваться окончательный успех, либо больше никто не опубликует результат. Уже посчитанные части остаются для аудита; ожидающие и выполняющиеся отменяются. Диспетчер останавливает дочерний процесс при следующей проверке аренды. Частичный итог наружу не выдаётся.
+### Отмена
 
-## Проверки и защита
+`POST /api/tasks/{id}/cancel`: ожидающие части → `canceled`, выполняющиеся
+дорабатывают, частичный результат остаётся в `task_parts` и в ответе API, но в
+`results` не пишется. Порядок блокировок «части → задача» совпадает с захватом и
+фиксацией, поэтому взаимоблокировок нет.
 
-На отдельном учебном стенде, без параллельной отправки задач:
+### Протокол задачи (уровень 5)
 
-```powershell
-uv sync --locked
-just test                   # юнит-тесты: разбиение на части и проверка входных данных
-uv run python -m tests.integration.demo        # действительно убивает один из контейнеров; в конце возвращает воркеры
-uv run python -m tests.integration.smoke       # короткая версия: задача считается, убитый воркер задачу не теряет
-Get-Content tests/integration/fencing.py -Raw | docker compose exec -T api python -
-Get-Content tests/sql/fairness.sql -Raw | docker compose exec -T db psql -v ON_ERROR_STOP=1 -U cluster -d cluster
-uv run python -m tests.integration.benchmark   # меняет количество и CPU воркеров; в конце возвращает три
-uv run python -m tests.integration.database    # проверяет восстановление и планы в отдельном временном PostgreSQL
-uv run python -m tests.integration.persistence # пересоздаёт контейнеры, сравнивает результат задачи из demo.py
-uv run python -m tests.integration.results     # формирует числовой раздел отчёта из сохранённых измерений
-```
+`backend/app/tasks/protocol.py` описывает интерфейс `TaskHandler`:
 
-`just` — GNU-совместимый исполнитель рецептов; на Windows ему нужен `sh` из Git Bash, без него вызов выглядит как `just --shell cmd --shell-arg /c test`, и локальные хуки `pre-commit` тоже не запустятся. Рецепты описаны в `Justfile`, те же команды повторяет конвейер.
+* `plan(params, chunk_points)` — детерминированное разбиение и seed'ы частей;
+* `run_part(part)` — чистое вычисление одной части;
+* `combine(parts)` — свёртка частей в итог.
 
-`tests/integration/database.py` запускает чистый экземпляр без опубликованного порта, проверяет отсутствие `jobs`, передаёт бинарный `pg_dump -Fc` в `pg_restore -e` через временный файл, сравнивает счётчики и контрольные суммы записей. Синтетические данные создаются только в восстановленном экземпляре, внутри откатываемой транзакции. Для постоянной копии воспользуйтесь `docker compose exec -T db pg_dump -Fc -U cluster -f /tmp/cluster.dump cluster`, затем `docker compose cp db:/tmp/cluster.dump ./cluster.dump`. Бинарный дамп не пропускайте через текстовый конвейер PowerShell.
+Новый вид задачи = один класс + `@register`; диспетчер менять не нужно.
 
-Проверка сохранности тома: дождитесь `done`, запишите `id` и `hits`, выполните `docker compose down`, затем `docker compose up -d --wait` и повторите `GET /jobs/<id>`. `down` сохраняет `pgdata`; `down -v` удаляет данные. Полная остановка стенда — `docker compose down`.
+---
 
-Для защиты: показать одну задачу и её части; затем историю с `expired → done`, график, планы и восстановленную контрольную сумму. Для индивидуального изменения удобно поменять лимит `WORKER_CPUS` и проверить `docker inspect`, либо объяснить, что произойдёт при исключении проверки `expires` в `mini_cluster.scheduler.finish`.
+## 5. SQL-запросы (уровень 3)
+
+Готовые запросы отдаёт `GET /api/stats/sql` (и лежат в `backend/app/db/repository.py`):
+
+1. число задач по состояниям;
+2. среднее время выполнения;
+3. доля ошибок;
+4. число выполненных задач по воркерам;
+5. история попыток и их исходы;
+6. ожидание в очереди (avg / p50 / max);
+7. повторные попытки по частям;
+8. занятость CPU-слотов воркеров.
+
+План выбора следующей части — `GET /api/stats/explain` (до и после индекса;
+эквивалент миграции 001 против 001 + 002).
+
+---
+
+## 6. Проверочные сценарии
+
+1. **Чистое окружение.** `cp .env.example .env && just up` → `just demo` →
+   результаты видны в интерфейсе → `just down && just up` → данные на месте.
+2. **Конкуренция.** `just scale 4`, поставить длинную задачу, убедиться в
+   `/api/stats/per-worker`, что части распределены и ни одна часть не закреплена
+   за двумя активными попытками.
+3. **Отказ.** `just kill-worker` во время расчёта → в логах `part requeued` /
+   в истории попытка `lost`, задача завершается корректно.
+4. **Отмена и приоритеты.** Отменить задачу с кнопки, поставить задачи с
+   приоритетами −10 и +10 и запросами CPU-слотов — убедиться, что ёмкость
+   воркера не превышается, а низкоприоритетная задача стартует.
+5. **Объёмы и планы.** `just seed 100000 && just explain`.
+6. **Резервные копии.** `just backup`, затем восстановление в пустой экземпляр
+   PostgreSQL (см. `just restore`).
+
+---
+
+## 7. Исследовательская часть
+
+* Зафиксировать конфигурацию: `WORKER_REPLICAS`, `WORKER_CPUS`, `WORKER_CPU_SLOTS`,
+  `WORKER_CONCURRENCY`, `DEFAULT_CHUNK_POINTS`, число точек.
+* `just bench 12` — серия однотипных задач; повторить при 1, 2 и 4 воркерах с
+  одним и тем же суммарным лимитом CPU (`WORKER_CPUS` × число воркеров = const).
+* Сравнить в `/benchmarks`: ожидание, время выполнения, wall-время серии,
+  задач в секунду; подкрепить графиками из интерфейса.
+* Допустимое отсутствие ускорения объяснить: ограничение CPU контейнера,
+  накладные расходы на транзакции PostgreSQL, слишком мелкие части,
+  конкуренция за базу — вывод должен опираться на измерения.
+
+---
+
+## 8. Журнал использования ИИ (кратко)
+
+| # | Задача | Решение | Проверка | Исправления |
+| --- | --- | --- | --- | --- |
+| 1 | Универсальный протокол для параллелизации любой задачи | Интерфейс `TaskHandler` из четырёх чистых функций + реестр | Два обработчика, идентичный результат при одном seed в двух запусках | В реестр попадал класс, а не экземпляр — `register()` теперь инстанцирует класс |
+| 2 | Атомарный захват без долгих блокировок | `FOR UPDATE SKIP LOCKED` + проверка ёмкости слотов в одном запросе | Два воркера, EXPLAIN плана до/после индекса | `cancel_task` блокировал задачу раньше частей (deadlock) — порядок приведён к «части → задача»; строка интервала заменена на `timedelta` |
+| 3 | Поведение при отказе воркера | Heartbeat + reaper, лимит попыток, история попыток | SIGKILL во время расчёта: часть ушла другому воркеру, итог собран | Ничего не принято на веру: воспроизведено на локальной PostgreSQL до контейнеров |
+| 4 | API-клиент для frontend и ротация логов | orval по `openapi.json`; `RotatingFileHandler` + json-file + roll_size в Caddy | `npm run gen`, `npm run typecheck`, сборка | Хуки возвращали `AxiosResponse` — добавлен интерцептор axios; fallback каталога логов при отсутствии прав |
+
+---
+
+## 9. Переменные окружения
+
+Смотрите `.env.example`: `WORKER_REPLICAS`, `WORKER_CPU_SLOTS`,
+`WORKER_CONCURRENCY`, `WORKER_HEARTBEAT_*`, `REAPER_INTERVAL_S`, `MAX_ATTEMPTS`,
+`DEFAULT_CHUNK_POINTS`, `PRIORITY_AGING_SECONDS`, `API_CPUS`, `WORKER_CPUS`,
+`API_MEM_LIMIT`, `WORKER_MEM_LIMIT`, `LOG_LEVEL`, `LOG_DIR`, `LOG_MAX_BYTES`,
+`LOG_BACKUP_COUNT`, `POSTGRES_*`, `CLUSTER_DATABASE_URL`, порты.
+
+Действующие секреты в исходный код не включены: команда `docker compose up`
+без `.env` завершится подсказкой задать `POSTGRES_PASSWORD`.

@@ -1,4 +1,0 @@
-﻿job=4 part=14 attempt=17 outcome=expired
-job=4 part=14 attempt=18 outcome=failed
-job=4 part=14 attempt=19 outcome=failed
-PASS: expired and superseded tokens rejected; third failure terminal; no result
