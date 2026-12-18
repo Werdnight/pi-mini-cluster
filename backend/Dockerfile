@@ -1,21 +1,26 @@
 # backend: FastAPI + asyncpg. Один образ для API, миграций и воркеров.
 FROM python:3.12-slim
 
+COPY --from=ghcr.io/astral-sh/uv:0.13.7 /uv /uvx /bin/
+
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
-    PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1
+    UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PYTHON_DOWNLOADS=never
 
 WORKDIR /app
 
 # Отдельный непривилегированный пользователь.
 RUN addgroup --system cluster && adduser --system --ingroup cluster cluster
 
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY pyproject.toml uv.lock ./
+RUN uv sync --frozen --no-dev --no-cache --no-install-project
 
 COPY app ./app
 COPY migrations ./migrations
+
+ENV PATH="/app/.venv/bin:$PATH"
 
 # Каталог для файловых логов с ротацией (RotatingFileHandler).
 RUN mkdir -p /var/log/cluster && chown -R cluster:cluster /var/log/cluster /app

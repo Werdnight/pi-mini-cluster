@@ -15,9 +15,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any, Protocol, runtime_checkable
+from typing import Any, Protocol, overload, runtime_checkable
 
 from pydantic import BaseModel
 
@@ -86,7 +86,15 @@ class TaskHandler(Protocol):
 _REGISTRY: dict[str, TaskHandler] = {}
 
 
-def register(handler: type[TaskHandler] | TaskHandler) -> type[TaskHandler] | TaskHandler:
+@overload
+def register[HandlerT: TaskHandler](handler: type[HandlerT]) -> type[HandlerT]: ...
+
+
+@overload
+def register[HandlerT: TaskHandler](handler: HandlerT) -> HandlerT: ...
+
+
+def register[HandlerT: TaskHandler](handler: type[HandlerT] | HandlerT) -> type[HandlerT] | HandlerT:
     """Регистрирует обработчик по ``kind`` (декоратор класса или экземпляра).
 
     Класс инстанцируется сразу: в реестре лежат готовые объекты, а методы
@@ -110,7 +118,7 @@ def get_handler(kind: str) -> TaskHandler:
 
 
 def all_handlers() -> list[TaskHandler]:
-    return [ _REGISTRY[kind] for kind in sorted(_REGISTRY) ]
+    return [_REGISTRY[kind] for kind in sorted(_REGISTRY)]
 
 
 def describe_handler(handler: TaskHandler) -> dict[str, Any]:

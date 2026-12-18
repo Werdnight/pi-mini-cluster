@@ -11,7 +11,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.protocol import PartOutcome, PartSpec, split_range, register
+from app.tasks.protocol import PartOutcome, PartSpec, register, split_range
 
 
 class SumSquaresParams(BaseModel):
@@ -22,7 +22,7 @@ class SumSquaresParams(BaseModel):
     modulus: int = Field(default=1_000_000_007, ge=2, le=2_000_000_000, description="Модуль")
 
     @model_validator(mode="after")
-    def _range_sane(self) -> "SumSquaresParams":
+    def _range_sane(self) -> SumSquaresParams:
         if self.end < self.start:
             raise ValueError("end должен быть не меньше start")
         if self.end - self.start + 1 > 10**9:

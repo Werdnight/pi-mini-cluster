@@ -13,7 +13,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.protocol import PartOutcome, PartSpec, derive_seed, register
+from app.tasks.protocol import PartOutcome, PartSpec, derive_seed, register
 
 
 class MonteCarloPiParams(BaseModel):
@@ -35,7 +35,7 @@ class MonteCarloPiParams(BaseModel):
     )
 
     @model_validator(mode="after")
-    def _check_sane(self) -> "MonteCarloPiParams":
+    def _check_sane(self) -> MonteCarloPiParams:
         if self.points < 1:
             raise ValueError("Число точек должно быть положительным")
         return self

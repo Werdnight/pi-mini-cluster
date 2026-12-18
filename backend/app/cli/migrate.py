@@ -1,7 +1,7 @@
 """Простейший раннер миграций: файлы *.sql в ./migrations, порядок по имени.
 
 Каждый файл применяется в отдельной транзакции; применённые имена хранятся
-в таблице ``schema_migrations``. Запуск: ``python -m app.migrate``.
+в таблице ``schema_migrations``. Запуск: ``python -m app.cli.migrate``.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ import asyncpg
 
 logger = logging.getLogger("cluster.migrate")
 
-MIGRATIONS_DIR = Path(__file__).resolve().parent.parent / "migrations"
+MIGRATIONS_DIR = Path(__file__).resolve().parent.parent.parent / "migrations"
 
 BOOTSTRAP = """
 CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -56,8 +56,8 @@ async def apply_migrations(dsn: str, directory: Path = MIGRATIONS_DIR) -> list[s
 
 
 async def main() -> None:
-    from app.logging_conf import configure_logging
-    from app.settings import get_settings
+    from app.core.logging import configure_logging
+    from app.core.settings import get_settings
 
     settings = get_settings()
     configure_logging(settings, name="cluster.migrate")

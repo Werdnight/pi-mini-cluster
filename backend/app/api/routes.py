@@ -9,10 +9,10 @@ from typing import Any, Literal
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from app import repository as repo
-from app.api_helpers import metrics_payload, prometheus_text
-from app.handlers import get_handler
-from app.settings import get_settings
+from app.api.metrics import metrics_payload, prometheus_text
+from app.core.settings import get_settings
+from app.db import repository as repo
+from app.tasks.handlers import get_handler
 
 logger = logging.getLogger("cluster.api.routes")
 
@@ -52,9 +52,7 @@ class BenchmarkIn(BaseModel):
 
 def _bad_request(exc: Exception) -> HTTPException:
     if isinstance(exc, ValidationError):
-        detail = "; ".join(
-            f"{'.'.join(str(part) for part in error['loc'])}: {error['msg']}" for error in exc.errors()
-        )
+        detail = "; ".join(f"{'.'.join(str(part) for part in error['loc'])}: {error['msg']}" for error in exc.errors())
     else:
         detail = str(exc)
     return HTTPException(status_code=422, detail=detail)
@@ -89,7 +87,9 @@ async def create_task(body: CreateTaskIn, request: Request) -> dict[str, Any]:
         raise HTTPException(status_code=422, detail=str(exc.args[0] if exc.args else exc)) from exc
     except (ValidationError, ValueError) as exc:
         raise _bad_request(exc) from exc
-    logger.info("task created kind=%s parts=%d priority=%d slots=%d", body.kind, task["parts"], body.priority, body.cpu_slots)
+    logger.info(
+        "task created kind=%s parts=%d priority=%d slots=%d", body.kind, task["parts"], body.priority, body.cpu_slots
+    )
     return {"task": task}
 
 

@@ -17,10 +17,11 @@ from typing import Any
 
 import asyncpg
 
-from app.db import fetch_all, fetch_one, fetch_value, transaction
-from app.handlers import get_handler  # импорт гарантирует регистрацию обработчиков
-from app.protocol import PartOutcome, PartSpec, TaskHandler
-from app.settings import Settings
+from app.core.settings import Settings
+from app.db.pool import fetch_all, fetch_one, fetch_value, transaction
+from app.tasks.handlers import get_handler  # импорт гарантирует регистрацию обработчиков
+from app.tasks.protocol import PartOutcome, PartSpec, TaskHandler
+from app.utils import os_getpid, socket_hostname
 
 FINALIZABLE = ("queued", "running", "cancelling")
 
@@ -63,18 +64,6 @@ async def unregister_worker(pool: asyncpg.Pool, worker_id: str) -> None:
         "UPDATE workers SET status = 'stopped', stopped_at = now(), last_heartbeat = now() WHERE id = $1",
         worker_id,
     )
-
-
-def socket_hostname() -> str:
-    import socket
-
-    return socket.gethostname()
-
-
-def os_getpid() -> int:
-    import os
-
-    return os.getpid()
 
 
 # ====================================================================== задачи
@@ -128,10 +117,7 @@ async def create_task(
             INSERT INTO task_parts (task_id, idx, seed, points, params, cpu_slots, status)
             VALUES ($1, $2, $3, $4, $5, $6, 'queued')
             """,
-            [
-                (task["id"], spec.index, spec.seed, spec.weight, dict(spec.params), cpu_slots)
-                for spec in specs
-            ],
+            [(task["id"], spec.index, spec.seed, spec.weight, dict(spec.params), cpu_slots) for spec in specs],
         )
     result = dict(task)
     result["parts"] = len(specs)
@@ -509,13 +495,16 @@ async def finalize_task(conn: asyncpg.Connection, handler: TaskHandler, task_id:
             for row in rows
         ]
         combined = handler.combine(outcomes)
-        attempt_id = await conn.fetchval(
-            """
+        attempt_id = (
+            await conn.fetchval(
+                """
             SELECT id FROM attempts WHERE task_id = $1 AND state = 'succeeded'
              ORDER BY finished_at DESC NULLS LAST LIMIT 1
             """,
-            task_id,
-        ) or uuid.uuid4()
+                task_id,
+            )
+            or uuid.uuid4()
+        )
         updated = await conn.fetchrow(
             """
             UPDATE tasks
@@ -838,16 +827,19 @@ async def queue_metrics(pool: asyncpg.Pool) -> dict[str, Any]:
 
 
 async def wait_metrics(pool: asyncpg.Pool) -> dict[str, Any]:
-    return await fetch_one(
-        pool,
-        """
+    return (
+        await fetch_one(
+            pool,
+            """
         SELECT round(avg(EXTRACT(EPOCH FROM (started_at - created_at)))::numeric, 3) AS avg_wait_s,
                round(percentile_cont(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM (started_at - created_at)))::numeric, 3) AS p50_wait_s,
                round(avg(EXTRACT(EPOCH FROM (finished_at - started_at)))::numeric, 3) AS avg_duration_s,
                round(max(EXTRACT(EPOCH FROM (finished_at - started_at)))::numeric, 3) AS max_duration_s
           FROM tasks WHERE started_at IS NOT NULL AND finished_at IS NOT NULL
         """,
-    ) or {}
+        )
+        or {}
+    )
 
 
 # ========================================================== планы выполнения

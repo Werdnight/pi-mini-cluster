@@ -1,6 +1,6 @@
 """Генерация синтетических данных для исследования планов запросов.
 
-``python -m app.seed --count 100000`` — создаёт не менее 100 000 записей
+``python -m app.cli.seed --count 100000`` — создаёт не менее 100 000 записей
 задач (и частей к ним) для сравнения планов «до/после индекса».
 """
 
@@ -9,12 +9,11 @@ from __future__ import annotations
 import argparse
 import asyncio
 import logging
-import uuid
 
 import asyncpg
 
-from app.logging_conf import configure_logging
-from app.settings import get_settings
+from app.core.logging import configure_logging
+from app.core.settings import get_settings
 
 logger = logging.getLogger("cluster.seed")
 

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from typing import Any
 
@@ -16,14 +16,14 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.routing import APIRoute
 
-from app import repository as repo
-from app.api_helpers import metrics_payload, render_prometheus
-from app.db import create_pool, fetch_value
-from app.handlers import all_handlers, describe_handler
-from app.logging_conf import configure_logging
-from app.migrate import apply_migrations
-from app.routes import router as api_router
-from app.settings import Settings, get_settings
+from app.api.metrics import metrics_payload, render_prometheus
+from app.api.routes import router as api_router
+from app.cli.migrate import apply_migrations
+from app.core.logging import configure_logging
+from app.core.settings import Settings, get_settings
+from app.db import repository as repo
+from app.db.pool import create_pool, fetch_value
+from app.tasks.handlers import all_handlers, describe_handler
 
 logger = logging.getLogger("cluster.api")
 
@@ -40,11 +40,13 @@ async def reaper_loop(pool: Any, settings: Settings) -> None:
             if any(counts.values()):
                 logger.info(
                     "reap lost_workers=%d requeued=%d repaired=%d",
-                    counts["lost_workers"], counts["requeued"], counts["repaired"],
+                    counts["lost_workers"],
+                    counts["requeued"],
+                    counts["repaired"],
                 )
         except asyncio.CancelledError:
             raise
-        except Exception:  # noqa: BLE001 — reaper не должен умирать из-за сбоя БД
+        except Exception:
             logger.exception("reaper iteration failed")
         await asyncio.sleep(settings.reaper_interval_s)
 
@@ -59,7 +61,7 @@ def create_app() -> FastAPI:
     settings = get_settings()
 
     @asynccontextmanager
-    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         configure_logging(settings, name="cluster.api")
         logger.info("api starting: db=%s log_dir=%s", settings.database_url.split("@")[-1], settings.log_dir)
         pool = await create_pool(settings)
@@ -68,7 +70,7 @@ def create_app() -> FastAPI:
         try:
             applied = await apply_migrations(settings.database_url)
             logger.info("migrations applied on startup: %s", applied or "already up-to-date")
-        except Exception:  # noqa: BLE001
+        except Exception:
             logger.exception("migration failed — продолжаем с текущей схемой")
         reaper = asyncio.create_task(reaper_loop(pool, settings))
         try:
@@ -111,7 +113,7 @@ def create_app() -> FastAPI:
         try:
             await fetch_value(pool, "SELECT 1")
             migrations = await fetch_value(pool, "SELECT count(*) FROM schema_migrations")
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             raise HTTPException(status_code=503, detail=f"база данных недоступна: {exc}") from exc
         return {
             "status": "ok",

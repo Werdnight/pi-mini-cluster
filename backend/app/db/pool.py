@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import json
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from typing import Any
 
 import asyncpg
 
-from app.settings import Settings
+from app.core.settings import Settings
 
 Json = dict[str, Any] | list[Any] | str | int | float | bool | None
 
@@ -47,16 +47,15 @@ async def create_pool(settings: Settings) -> asyncpg.Pool:
 
 
 @asynccontextmanager
-async def transaction(pool: asyncpg.Pool) -> AsyncIterator[asyncpg.Connection]:
+async def transaction(pool: asyncpg.Pool) -> AsyncGenerator[asyncpg.Connection, None]:
     """Короткая транзакция: берём соединение, коммитим/откатываем, отпускаем.
 
     Границы транзакций в системе намеренно узкие: блокировка строки очереди
     удерживается только на время SELECT/UPDATE захвата, вычисление идёт
     уже вне транзакции.
     """
-    async with pool.acquire() as conn:
-        async with conn.transaction():
-            yield conn
+    async with pool.acquire() as conn, conn.transaction():
+        yield conn
 
 
 async def fetch_one(pool: asyncpg.Pool, query: str, *args: Any) -> dict[str, Any] | None:
@@ -79,7 +78,3 @@ async def execute(pool: asyncpg.Pool, query: str, *args: Any) -> str:
 async def fetch_value(pool: asyncpg.Pool, query: str, *args: Any) -> Any:
     async with pool.acquire() as conn:
         return await conn.fetchval(query, *args)
-
-
-def rows_to_dicts(rows: Sequence[asyncpg.Record]) -> list[dict[str, Any]]:
-    return [dict(row) for row in rows]

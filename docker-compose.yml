@@ -79,7 +79,7 @@ services:
   migrate:
     build: *backend-build
     image: mini-cluster-backend:local
-    command: ["python", "-m", "app.migrate"]
+    command: ["python", "-m", "app.cli.migrate"]
     environment: *backend-environment
     depends_on:
       db:
@@ -123,7 +123,7 @@ services:
   worker:
     build: *backend-build
     image: mini-cluster-backend:local
-    command: ["python", "-m", "app.worker"]
+    command: ["python", "-m", "app.tasks.worker"]
     environment: *worker-environment
     depends_on:
       api:

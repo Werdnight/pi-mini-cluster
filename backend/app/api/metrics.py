@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-import asyncio
 from collections.abc import Mapping
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
-from app import repository as repo
+from app.db import repository as repo
 
 
 async def metrics_payload(pool: Any) -> dict[str, Any]:
@@ -16,7 +15,7 @@ async def metrics_payload(pool: Any) -> dict[str, Any]:
     timing = await repo.wait_metrics(pool)
     workers = await repo.per_worker(pool)
     return {
-        "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "queue": queue,
         "performance": performance,
         "timing": timing,
@@ -74,11 +73,3 @@ def render_prometheus(metrics: Mapping[str, Any]) -> str:
 
 async def prometheus_text(pool: Any) -> str:
     return render_prometheus(await metrics_payload(pool))
-
-
-def now_iso() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
-
-
-def uptime_seconds(started: float) -> float:
-    return round(asyncio.get_event_loop().time() - started, 3)

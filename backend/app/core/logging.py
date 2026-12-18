@@ -7,7 +7,7 @@ import logging.handlers
 import tempfile
 from pathlib import Path
 
-from app.settings import Settings
+from app.core.settings import Settings
 
 _FORMAT = "%(asctime)s.%(msecs)03d %(levelname)-7s [%(name)s] task=%(task_id)s %(message)s"
 _DATEFMT = "%Y-%m-%d %H:%M:%S"

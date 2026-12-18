@@ -14,6 +14,9 @@ api_port := env_var_or_default("API_PORT", "8000")
 default:
     @just --list
 
+# Команды backend:  just --justfile backend/Justfile <рецепт>
+# Команды frontend: just --justfile frontend/Justfile <рецепт>
+
 # ---------------------------------------------------- развёртывание
 
 ## собрать и запустить стек: db, migrate, api, N воркеров, frontend
@@ -39,7 +42,7 @@ logs *args: ## листать логи докера (ротация json-file 10
 
 ## применить миграции вручную
 migrate:
-    docker compose run --rm --no-deps api python -m app.migrate
+    docker compose run --rm --no-deps api python -m app.cli.migrate
 
 ## показать применённые миграции
 migrations:
@@ -47,7 +50,7 @@ migrations:
 
 ## синтетические данные для EXPLAIN (минимум 100000 записей)
 seed count="100000":
-    docker compose run --rm --no-deps api python -m app.seed --count {{count}}
+    docker compose run --rm --no-deps api python -m app.cli.seed --count {{count}}
 
 # ---------------------------------------------------- кластер
 
@@ -163,17 +166,3 @@ restore-empty file="backup.sql":
     echo "восстановлено из $src"
     echo "проверка: docker exec cluster-restore-check psql -U postgres -d cluster_db -c 'SELECT count(*) FROM tasks'"
     echo "убрать:   docker rm -f cluster-restore-check && docker volume rm cluster-restore-check"
-
-# ---------------------------------------------------- frontend
-
-## перегенерировать API-клиент из openapi.json (orval)
-gen:
-    cd frontend && npm run gen
-
-## установить зависимости frontend
-fe-install:
-    cd frontend && npm install
-
-## локальный дев-сервер frontend (проксирует API на :8000)
-fe-dev:
-    cd frontend && npm run dev

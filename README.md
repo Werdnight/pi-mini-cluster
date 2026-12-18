@@ -41,25 +41,28 @@ just report              # состояния, метрики, воркеры
 ```
 backend/
   Dockerfile               # один образ: API, миграции, воркеры
-  requirements.txt         # fastapi, uvicorn, pydantic, pydantic-settings, asyncpg
+  pyproject.toml, uv.lock  # зависимости backend (uv): fastapi, uvicorn, pydantic, asyncpg
+  Justfile                 # команды backend: style, type, test, smoke, миграции
   migrations/001_init.sql  # таблицы, FK, CHECK, уникальные ограничения
   migrations/002_indexes.sql
-  app/settings.py          # pydantic-settings: все переменные окружения
-  app/logging_conf.py      # logging + RotatingFileHandler (ротация по размеру)
-  app/protocol.py          # УНИВЕРСАЛЬНЫЙ ПРОТОКОЛ TaskHandler + реестр
-  app/handlers/            # monte_carlo.pi (обязательная задача), arithmetic.sum_squares
-  app/repository.py        # весь SQL: захват, фиксация, отмена, reaper, статистика
-  app/worker.py            # процесс воркера: heartbeat, вычисление, graceful drain
-  app/api.py, app/routes.py# FastAPI
-  app/seed.py              # 100 000 синтетических записей для EXPLAIN
+  tests/                   # юнит-тесты обработчиков и дымовой прогон стека
+  app/
+    api/                   # FastAPI: app.py, routes.py, metrics.py
+    core/                  # settings.py (pydantic-settings), logging.py (ротация логов)
+    db/                    # pool.py (asyncpg), repository.py (весь SQL кластера)
+    tasks/                 # protocol.py (TaskHandler + реестр), worker.py, handlers/
+    cli/                   # migrate.py (SQL-миграции), seed.py (100 000 записей)
+    utils.py               # общие вспомогательные функции
 frontend/
   Dockerfile               # node build -> Caddy
   Caddyfile                # статика, reverse_proxy /api, ротация лога
+  Justfile                 # команды frontend: gen, install, dev, build, typecheck
   orval.config.ts          # генерация API-клиента из openapi.json
   src/api/generated.ts     # сгенерировано орвалом (не редактировать вручную)
 docker-compose.yml         # якоря x-* : окружение, логи, рестарт, сборка
-Justfile                   # все команды проекта
+Justfile                   # общие команды стека (Docker Compose)
 .env.example               # пример конфигурации без секретов
+.github/workflows/ci.yml   # CI: проверки, сборка образов, публикация в GHCR
 ```
 
 ---
@@ -141,7 +144,7 @@ RETURNING p.*;
 
 ### Протокол задачи (уровень 5)
 
-`backend/app/protocol.py` описывает интерфейс `TaskHandler`:
+`backend/app/tasks/protocol.py` описывает интерфейс `TaskHandler`:
 
 * `plan(params, chunk_points)` — детерминированное разбиение и seed'ы частей;
 * `run_part(part)` — чистое вычисление одной части;
@@ -153,7 +156,7 @@ RETURNING p.*;
 
 ## 5. SQL-запросы (уровень 3)
 
-Готовые запросы отдаёт `GET /api/stats/sql` (и лежат в `app/repository.py`):
+Готовые запросы отдаёт `GET /api/stats/sql` (и лежат в `backend/app/db/repository.py`):
 
 1. число задач по состояниям;
 2. среднее время выполнения;
