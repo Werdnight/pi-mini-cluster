@@ -1,6 +1,11 @@
 .env
+.env.*
+!.env.example
+node_modules/
+.next/
 __pycache__/
+*.pyc
 *.dump
+*.tsbuildinfo
 .venv/
-.ruff_cache/
-.uv-cache/
+next-env.d.ts
