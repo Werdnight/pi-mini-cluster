@@ -1,4 +1,5 @@
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U cluster -d cluster -f - < tests/sql/fairness.sql
 BEGIN
-psql:<stdin>:15: NOTICE:  PASS: 91 seconds of age outrank a new priority-9 job
 DO
+psql:<stdin>:15: NOTICE:  PASS: 91 seconds of age outrank a new priority-9 job
 ROLLBACK

@@ -4,6 +4,7 @@
 окружении, доступ к базе и к самому API на localhost.
 """
 
+import http.client
 import json
 import os
 import urllib.error
@@ -82,9 +83,47 @@ def main():
     # Неизвестная роль — 400.
     assert call('POST', '/auth/tokens', {'name': 'bad', 'role': 'admin'}, admin())[0] == 400
 
+    # Тело без Content-Length (chunked) принимается: размер проверяется по
+    # ходу чтения, а не по заголовку, который клиент объявляет сам.
+    connection = http.client.HTTPConnection('127.0.0.1', 8000, timeout=10)
+    connection.request(
+        'POST',
+        '/jobs',
+        body=iter([b'{"points":10,"seed":42,"chunk":5}']),
+        headers={'Content-Type': 'application/json', 'Authorization': f'Bearer {rotated["token"]}'},
+        encode_chunked=True,
+    )
+    response = connection.getresponse()
+    assert response.status == 201, response.status
+    response.read()
+    connection.close()
+
+    # Тело больше предела — 400: лимит проверяется по ходу чтения.
+    status, _ = call(
+        'POST',
+        '/jobs',
+        {'points': 10, 'seed': 42, 'chunk': 5, 'pad': 'x' * 9000},
+        {'Authorization': f'Bearer {rotated["token"]}'},
+    )
+    assert status == 400, status
+
     # Отзыв.
     assert call('DELETE', f'/auth/tokens/{rotated["id"]}', headers=admin())[0] == 204
     assert call('GET', '/metrics', headers={'Authorization': f'Bearer {rotated["token"]}'})[0] == 401
+    # Отзыв отозванного — тоже 204: отзыв идемпотентен.
+    assert call('DELETE', f'/auth/tokens/{rotated["id"]}', headers=admin())[0] == 204
+    # А вот несуществующий токен — 404.
+    assert call('DELETE', '/auth/tokens/999999', headers=admin())[0] == 404
+
+    # Подбор пароля администратора ограничен: после пяти неудач — 429.
+    # Ключ считается по X-Forwarded-For: за Caddy это адрес настоящего
+    # клиента, а не адрес Caddy.
+    wrong = {'X-Admin-Password': 'wrong', 'X-Forwarded-For': '203.0.113.7'}
+    for _ in range(5):
+        assert call('POST', '/auth/tokens', {'name': 'x', 'role': 'worker'}, wrong)[0] == 401
+    assert call('POST', '/auth/tokens', {'name': 'x', 'role': 'worker'}, wrong)[0] == 429
+    # Настоящий администратор при этом не задет: ключ другой.
+    assert call('POST', '/auth/tokens', {'name': 'rate-test', 'role': 'client'}, admin())[0] == 201
 
     # В базе лежит только хеш.
     with db.connect() as conn:

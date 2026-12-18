@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import http.client
 import json
 import multiprocessing as mp
 import os
@@ -17,6 +18,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from collections.abc import Callable
 from multiprocessing.connection import _ConnectionBase
 from types import FrameType
 from typing import Any
@@ -31,6 +33,22 @@ WORKER = os.getenv('WORKER_ID') or socket.gethostname()
 SLOTS = int(os.getenv('WORKER_SLOTS', '2'))
 RENEW_EVERY = 1.0
 POLL = 0.2
+
+# Сетевые сбои. urllib оборачивает в URLError только сам запрос: таймаут
+# чтения ответа поднимается как TimeoutError, а разрыв соединения — как
+# RemoteDisconnected. Это OSError, но не URLError, поэтому «узкий» перечень
+# исключений пропускал их мимо: поток воркера умирал, а контейнер оставался
+# «здоровым» и просто переставал брать работу.
+TRANSPORT_ERRORS = (OSError, http.client.HTTPException, ValueError)
+
+# Контекст TLS строится один раз: файл CA читается и разбирается при каждом
+# запросе заново, а запросов много — по одному на выдачу, продление и сдачу.
+CA_FILE = os.getenv('WORKER_CA', '')
+TLS_CONTEXT: ssl.SSLContext | None = None
+if CA_FILE:
+    if not os.path.exists(CA_FILE):
+        raise SystemExit(f'WORKER_CA указывает на несуществующий файл: {CA_FILE}')
+    TLS_CONTEXT = ssl.create_default_context(cafile=CA_FILE)
 
 # Общее состояние: попытка -> (часть, процесс, труба). Два потока ходят в
 # него: один берёт работу, другой следит за уже взятой.
@@ -67,12 +85,8 @@ def call(path: str, payload: object | None = None, method: str | None = None, ti
         method=method,
         headers={'Authorization': f'Bearer {TOKEN}', 'Content-Type': 'application/json'},
     )
-    cafile = os.getenv('WORKER_CA')
-    if cafile and not os.path.exists(cafile):
-        raise SystemExit(f'WORKER_CA указывает на несуществующий файл: {cafile}')
-    context = ssl.create_default_context(cafile=cafile) if cafile else None
     try:
-        with urllib.request.urlopen(request, timeout=timeout, context=context) as response:
+        with urllib.request.urlopen(request, timeout=timeout, context=TLS_CONTEXT) as response:
             raw = response.read()
             return json.loads(raw) if raw else None
     except urllib.error.HTTPError as exc:
@@ -89,6 +103,7 @@ def register() -> None:
     это стоп: ждать тут нечего. Остальное — временное: ждём и пробуем
     снова, чтобы минутная заминка в API не убила воркера.
     """
+    global SLOTS
     while True:
         try:
             state = call(Endpoints.WORK_REGISTER, {'worker': WORKER, 'capacity': SLOTS}, 'POST')
@@ -102,12 +117,17 @@ def register() -> None:
             print(f'регистрация не удалась: HTTP {exc.code} {detail}', flush=True)
             time.sleep(1)
             continue
-        except urllib.error.URLError as exc:
-            print(f'API недоступен: {exc}', flush=True)
+        except TRANSPORT_ERRORS as exc:
+            print(f'регистрация не удалась: {exc}', flush=True)
             time.sleep(1)
             continue
-        if state and state.get('capacity', SLOTS) < SLOTS:
-            print(f'сервер ограничил ёмкость до {state["capacity"]} слотов', flush=True)
+        if state:
+            allowed = int(state.get('capacity', SLOTS))
+            if allowed < SLOTS:
+                print(f'сервер ограничил ёмкость до {allowed} слотов', flush=True)
+                # Локальная модель ёмкости должна совпадать с серверной:
+                # иначе воркер просит больше слотов, чем ему дадут.
+                SLOTS = allowed
         return
 
 
@@ -168,8 +188,12 @@ def claim_loop() -> None:
         except AuthFailed:
             STOP.set()
             return
-        except (urllib.error.URLError, urllib.error.HTTPError) as exc:
+        except urllib.error.HTTPError as exc:
             # Ошибка API — не повод умирать: ждём и берём работу снова.
+            print(f'выдача не удалась: HTTP {exc.code}', flush=True)
+            time.sleep(1)
+            continue
+        except TRANSPORT_ERRORS as exc:
             print(f'выдача не удалась: {exc}', flush=True)
             time.sleep(1)
             continue
@@ -190,10 +214,13 @@ def renew() -> None:
     except AuthFailed:
         STOP.set()
         return
-    except (urllib.error.URLError, urllib.error.HTTPError) as exc:
+    except urllib.error.HTTPError as exc:
+        print(f'продление не удалось: HTTP {exc.code}', flush=True)
+        return
+    except TRANSPORT_ERRORS as exc:
         print(f'продление не удалось: {exc}', flush=True)
         return
-    for attempt in state.get('gone', []):
+    for attempt in (state or {}).get('gone', []):
         with LOCK:
             item = ACTIVE.get(attempt)
         if item:
@@ -219,7 +246,9 @@ def supervisor_loop() -> None:
             except AuthFailed:
                 STOP.set()
                 return
-            except (urllib.error.URLError, urllib.error.HTTPError) as exc:
+            except urllib.error.HTTPError as exc:
+                print(f'завершение не удалось: HTTP {exc.code}', flush=True)
+            except TRANSPORT_ERRORS as exc:
                 print(f'завершение не удалось: {exc}', flush=True)
         time.sleep(POLL)
 
@@ -228,9 +257,28 @@ def health() -> int:
     """Код возврата 0, если воркер жив."""
     try:
         state = call(f'{Endpoints.WORK_STATUS}?worker={quote(WORKER, safe="")}')
-    except (AuthFailed, urllib.error.URLError):
+    except (AuthFailed, *TRANSPORT_ERRORS):
         return 1
     return 0 if state and state.get('alive') else 1
+
+
+def guarded(target: Callable[[], None]) -> None:
+    """Не дать потоку умереть молча.
+
+    Поток воркера — демон: если он падает, контейнер остаётся «здоровым»,
+    а работа перестаёт браться. Поэтому любая неожиданная ошибка — пауза и
+    попытка снова, а не тишина.
+    """
+    while not STOP.is_set():
+        try:
+            target()
+            return
+        except AuthFailed:
+            STOP.set()
+            return
+        except Exception as exc:
+            print(f'поток воркера упал: {exc!r} — перезапуск', flush=True)
+            time.sleep(1)
 
 
 def run() -> None:
@@ -243,7 +291,7 @@ def run() -> None:
     except AuthFailed:
         raise SystemExit(1) from None
     for target in (claim_loop, supervisor_loop):
-        threading.Thread(target=target, daemon=True).start()
+        threading.Thread(target=guarded, args=(target,), daemon=True).start()
     STOP.wait()
     raise SystemExit(EXIT_CODE)
 

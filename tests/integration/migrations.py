@@ -69,6 +69,13 @@ def main() -> None:
         )
         assert column['n'] == 1, 'нет колонки workers.token_id'
 
+        # Резерв воркера считается на горячем пути — нужен индекс.
+        index: CountRow = db.one(
+            conn,
+            "SELECT count(*) n FROM pg_indexes WHERE tablename='attempts' AND indexname='active_attempts_worker'",
+        )
+        assert index['n'] == 1, 'нет индекса active_attempts_worker'
+
         # Роль токена ограничена двумя значениями.
         expect(
             conn,

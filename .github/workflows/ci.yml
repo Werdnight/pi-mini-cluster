@@ -165,13 +165,17 @@ jobs:
       - name: token race
         run: docker compose exec -T api python - < tests/integration/token_race.py
       # TLS-периметр: оверлей с Caddy поднимается, корневой CA извлекается,
-      # документация на периметре закрыта.
+      # документация на периметре закрыта, а HTTP-порт ведёт на TLS-порт.
       - name: tls perimeter
         run: |
           just edge
           just ca
           test -s caddy-root.crt
           test "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost:8443/docs)" = "404"
+          test "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost:8443/redoc)" = "404"
+          test "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost:8443/openapi.json)" = "404"
+          test "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost:8443/health)" = "200"
+          test "$(curl -s -o /dev/null -w '%{redirect_url}' http://localhost:8080/health)" = "https://localhost:8443/health"
           just edge-down
       - name: logs on failure
         if: failure()

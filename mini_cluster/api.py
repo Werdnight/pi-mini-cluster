@@ -10,6 +10,7 @@ from typing import Any, cast
 import uvicorn
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
+from fastapi.exceptions import RequestValidationError
 from psycopg.errors import UniqueViolation
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -27,6 +28,16 @@ CLAIM_WAIT = 5.0
 CLAIM_POLL = 0.2
 # Порог «воркер жив»: столько секунд без пульса считаем воркер мёртвым.
 ALIVE_SECONDS = 6
+# Предел тела запроса: тело читается целиком, но не больше этого числа байт.
+BODY_LIMIT = 8192
+
+# Подбор пароля администратора ограничен: пять неудач подряд — минута
+# тишины для этого клиента. Считает ключ: за Caddy в X-Forwarded-For стоит
+# адрес настоящего клиента, без Caddy — адрес соседа по сети.
+ADMIN_WINDOW = 60.0
+ADMIN_MAX_FAILURES = 5
+ADMIN_MAX_CLIENTS = 1024
+ADMIN_FAILURES: dict[str, list[float]] = {}
 
 # Событие «появилась работа»: будит ожидающих выдачу.
 WAKE = asyncio.Event()
@@ -39,6 +50,23 @@ def reply(status: int, data: object) -> Response:
 
 def error(status: int, message: str) -> Response:
     return reply(status, {'error': message})
+
+
+async def read_json(request: Request, limit: int = BODY_LIMIT) -> Any:
+    """Тело запроса, разобранное как JSON.
+
+    Ограничение проверяется по ходу чтения, а не по заголовку Content-Length:
+    заголовок клиент объявляет сам, тело может прийти частями, а объявленное
+    «Content-Length: 10» ничего не мешает прислать десять мегабайт.
+    """
+    body = bytearray()
+    async for chunk in request.stream():
+        body.extend(chunk)
+        if len(body) > limit:
+            raise ValueError(f'Expected JSON body of 1..{limit} bytes')
+    if not body:
+        raise ValueError(f'Expected JSON body of 1..{limit} bytes')
+    return json.loads(body)
 
 
 def require(*roles: str) -> Callable[[Request], Awaitable[dict[str, Any]]]:
@@ -67,10 +95,31 @@ CLIENT = require('client')
 WORKER = require('worker')
 
 
+def client_key(request: Request) -> str:
+    """Ключ клиента для ограничения попыток входа."""
+    forwarded = request.headers.get('x-forwarded-for', '')
+    if forwarded:
+        return forwarded.split(',')[0].strip()
+    return request.client.host if request.client else 'unknown'
+
+
 async def require_admin(request: Request) -> bool:
-    """Пароль администратора: он выдаёт и отзывает токены."""
+    """Пароль администратора: он выдаёт и отзывает токены.
+
+    Неудачные попытки считаются по клиенту: без этого пароль можно было бы
+    подбирать с периметра безнаказанно.
+    """
+    key = client_key(request)
+    now = time.monotonic()
+    failures = [t for t in ADMIN_FAILURES.get(key, []) if now - t < ADMIN_WINDOW]
+    if len(failures) >= ADMIN_MAX_FAILURES:
+        raise HTTPException(429, 'слишком много неудачных попыток: попробуйте через минуту')
     if not admin_ok(request.headers.get('x-admin-password', '')):
+        ADMIN_FAILURES[key] = failures + [now]
+        while len(ADMIN_FAILURES) > ADMIN_MAX_CLIENTS:
+            ADMIN_FAILURES.pop(next(iter(ADMIN_FAILURES)))
         raise HTTPException(401, 'неверный пароль администратора')
+    ADMIN_FAILURES.pop(key, None)
     return True
 
 
@@ -110,7 +159,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         task.cancel()
 
 
-app = FastAPI(title='Mini cluster API', lifespan=lifespan)
+app = FastAPI(title='Mini cluster API', lifespan=lifespan, redoc_url=None)
 
 
 @app.exception_handler(StarletteHTTPException)
@@ -121,13 +170,16 @@ async def http_error(request: Request, exc: StarletteHTTPException) -> Response:
     return error(exc.status_code, str(exc.detail))
 
 
+@app.exception_handler(RequestValidationError)
+async def validation_error(request: Request, exc: RequestValidationError) -> Response:
+    """Ошибки проверки параметров — в общей обёртке, как и остальные."""
+    return error(422, 'неверные параметры запроса')
+
+
 @app.post(Endpoints.JOBS)
 async def create_job(request: Request, token: dict[str, Any] = Depends(CLIENT)) -> Response:
     try:
-        size = int(request.headers.get('content-length', '0'))
-        if not 0 < size <= 8192:
-            raise ValueError('Expected JSON body of 1..8192 bytes')
-        job = await run_in_threadpool(submit, json.loads(await request.body()))
+        job = await run_in_threadpool(submit, await read_json(request))
     except ValueError as exc:
         return error(400, str(exc))
     wake()
@@ -196,9 +248,9 @@ def job_parts(job: str, token: dict[str, Any] = Depends(CLIENT)) -> Response:
 @app.post(Endpoints.AUTH_TOKENS)
 async def create_token(request: Request, admin: bool = Depends(require_admin)) -> Response:
     try:
-        data = json.loads(await request.body())
+        data = await read_json(request)
         name, role = data['name'], data['role']
-    except (json.JSONDecodeError, KeyError, TypeError) as exc:
+    except (json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
         return error(400, f'ожидается {{name, role}}: {exc}')
     if not isinstance(name, str) or not name:
         return error(400, 'имя токена обязательно')
@@ -220,7 +272,8 @@ def get_tokens(admin: bool = Depends(require_admin)) -> Response:
 
 @app.delete(Endpoints.AUTH_TOKEN)
 def delete_token(token_id: int, admin: bool = Depends(require_admin)) -> Response:
-    if not revoke(token_id):
+    # Отзыв идемпотентен: повторный отзыв уже отозванного токена — тоже 204.
+    if revoke(token_id) == 'missing':
         return error(404, 'неизвестный токен')
     return Response(status_code=204)
 
@@ -286,7 +339,7 @@ def complete_attempt(
         return 404, {'error': 'неизвестная попытка'}
     if row['worker'] != name:
         return 403, {'error': 'попытка принадлежит другому воркеру'}
-    if outcome == 'done' and (not isinstance(hits, int) or not 0 <= hits <= row['points']):
+    if outcome == 'done' and (isinstance(hits, bool) or not isinstance(hits, int) or not 0 <= hits <= row['points']):
         return 400, {'error': 'hits должен быть целым от 0 до числа точек части'}
     part = PartRef(job=row['job'], id=row['part'], attempt=row['attempt'])
     # Чтение попытки и её закрытие — разные транзакции. Это безопасно:
@@ -300,7 +353,7 @@ def complete_attempt(
 @app.post(Endpoints.WORK_REGISTER)
 async def work_register(request: Request, token: dict[str, Any] = Depends(WORKER)) -> Response:
     try:
-        data = json.loads(await request.body())
+        data = await read_json(request)
         name, capacity = data['worker'], int(data['capacity'])
     except (json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
         return error(400, f'ожидается {{worker, capacity}}: {exc}')
@@ -332,7 +385,7 @@ async def watch_disconnect(request: Request, gone: asyncio.Event) -> None:
 @app.post(Endpoints.WORK_CLAIM)
 async def work_claim(request: Request, token: dict[str, Any] = Depends(WORKER)) -> Response:
     try:
-        data = json.loads(await request.body())
+        data = await read_json(request)
         name, free = data['worker'], int(data['free'])
     except (json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
         return error(400, f'ожидается {{worker, free}}: {exc}')
@@ -345,7 +398,12 @@ async def work_claim(request: Request, token: dict[str, Any] = Depends(WORKER)) 
             if gone.is_set():
                 return Response(status_code=204)
             WAKE.clear()
-            part = await run_in_threadpool(claim, name, free)
+            try:
+                part = await run_in_threadpool(claim, name, free)
+            except LookupError:
+                # Воркер исчез между проверкой и взятием: это не поломка
+                # сервера, а «сначала зарегистрируйся».
+                raise HTTPException(409, 'воркер не зарегистрирован: сначала POST /work/register') from None
             if part:
                 return reply(
                     200,
@@ -366,12 +424,14 @@ async def work_claim(request: Request, token: dict[str, Any] = Depends(WORKER)) 
                 await asyncio.wait_for(WAKE.wait(), timeout=min(CLAIM_POLL, remaining))
     finally:
         watcher.cancel()
+        with suppress(asyncio.CancelledError):
+            await watcher
 
 
 @app.post(Endpoints.WORK_RENEW)
 async def work_renew(request: Request, token: dict[str, Any] = Depends(WORKER)) -> Response:
     try:
-        data = json.loads(await request.body())
+        data = await read_json(request)
         name = data['worker']
         attempts = [int(a) for a in data.get('attempts', [])]
     except (json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
@@ -384,7 +444,7 @@ async def work_renew(request: Request, token: dict[str, Any] = Depends(WORKER)) 
 @app.post(Endpoints.WORK_COMPLETE)
 async def work_complete(request: Request, token: dict[str, Any] = Depends(WORKER)) -> Response:
     try:
-        data = json.loads(await request.body())
+        data = await read_json(request)
         name = data['worker']
         attempt = int(data['attempt'])
         outcome = data['outcome']

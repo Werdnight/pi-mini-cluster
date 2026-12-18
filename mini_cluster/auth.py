@@ -95,14 +95,21 @@ def verify(token: str) -> dict[str, Any] | None:
     return dict(row) if row else None
 
 
-def revoke(token_id: int) -> bool:
-    """Отозвать токен; True, если он был действующим."""
+def revoke(token_id: int) -> str:
+    """Отозвать токен.
+
+    Возвращает, что вышло: `revoked` — токен отозван, `already` — он был
+    отозван раньше, `missing` — такого токена нет. Отзыв идемпотентен:
+    повторный отзыв не должен выглядеть как ошибка.
+    """
     with connect() as db:
-        row = db.execute(
-            'UPDATE tokens SET revoked=clock_timestamp() WHERE id=%s AND revoked IS NULL RETURNING id',
-            (token_id,),
-        ).fetchone()
-    return row is not None
+        row = db.execute('SELECT id,revoked FROM tokens WHERE id=%s', (token_id,)).fetchone()
+        if row is None:
+            return 'missing'
+        if row['revoked'] is not None:
+            return 'already'
+        db.execute('UPDATE tokens SET revoked=clock_timestamp() WHERE id=%s', (token_id,))
+    return 'revoked'
 
 
 def list_tokens() -> list[dict[str, Any]]:

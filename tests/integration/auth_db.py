@@ -38,9 +38,12 @@ def main():
         pass
 
     # Отзыв.
-    assert auth.revoke(again['id'])
+    assert auth.revoke(again['id']) == 'revoked'
     assert auth.verify(again['token']) is None
-    assert not auth.revoke(again['id'])
+    # Повторный отзыв — тоже успех: отзыв идемпотентен.
+    assert auth.revoke(again['id']) == 'already'
+    # Несуществующий токен — «нет такого».
+    assert auth.revoke(999999) == 'missing'
 
     # В базе лежит только хеш.
     with db.connect() as conn:
