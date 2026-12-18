@@ -75,7 +75,7 @@ def pick_part(db: DbConnection, job: int) -> PartRow | None:
     состояний бывает после сбоя, и раньше оно роняло воркера с
     `UniqueViolation` вместо того, чтобы взять другую часть.
     """
-    return db.execute(sql(PART), (job,)).fetchone()
+    return cast(PartRow | None, db.execute(sql(PART), (job,)).fetchone())
 
 
 def claim(worker: str, free: int) -> PartTask | None:
@@ -152,7 +152,9 @@ def recover() -> int:
     closed = 0
     for row in rows:
         with connect() as db:
-            if finish(db, PartRef(job=row['job'], id=row['id'], attempt=row['attempt']), 'expired', detail='lease expired'):
+            if finish(
+                db, PartRef(job=row['job'], id=row['id'], attempt=row['attempt']), 'expired', detail='lease expired'
+            ):
                 closed += 1
     return closed
 

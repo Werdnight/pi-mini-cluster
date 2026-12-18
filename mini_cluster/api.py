@@ -5,7 +5,7 @@ import time
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager, suppress
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, cast
 
 import uvicorn
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
@@ -17,6 +17,7 @@ from mini_cluster.auth import RoleConflict, admin_ok, issue, list_tokens, revoke
 from mini_cluster.db import QUERIES, DbConnection, connect, migrate, sql
 from mini_cluster.endpoints import Endpoints
 from mini_cluster.scheduler import LEASE_SECONDS, cancel, claim, finish, recover, renew, submit
+from mini_cluster.types import AttemptOutcome, PartRef
 
 JOB_ID: re.Pattern[str] = re.compile(r'[0-9]{1,18}')
 
@@ -264,7 +265,7 @@ def register_worker(name: str, capacity: int, token_id: int) -> tuple[int, dict[
 
 
 def complete_attempt(
-    name: str, attempt: int, outcome: str, hits: Any, detail: Any
+    name: str, attempt: int, outcome: str, hits: int | None, detail: str | None
 ) -> tuple[int, dict[str, Any]]:
     """Закрыть попытку; вернуть (код, тело)."""
     with connect() as db:
@@ -279,9 +280,9 @@ def complete_attempt(
         return 403, {'error': 'попытка принадлежит другому воркеру'}
     if outcome == 'done' and (not isinstance(hits, int) or not 0 <= hits <= row['points']):
         return 400, {'error': 'hits должен быть целым от 0 до числа точек части'}
-    part = {'job': row['job'], 'id': row['part'], 'attempt': row['attempt']}
+    part = PartRef(job=row['job'], id=row['part'], attempt=row['attempt'])
     with connect() as db:
-        accepted = finish(db, part, outcome, hits, detail)
+        accepted = finish(db, part, cast(AttemptOutcome, outcome), hits, detail)
     return 200, {'accepted': bool(accepted)}
 
 

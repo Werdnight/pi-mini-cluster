@@ -64,7 +64,7 @@ def issue(name: str, role: str) -> dict[str, Any]:
                 (token_hash(token), old['id']),
             )
         else:
-            row = one[TokenRow](
+            row = one(
                 db,
                 'INSERT INTO tokens(name,role,token_hash) VALUES(%s,%s,%s) RETURNING id,name,role',
                 (name, role, token_hash(token)),

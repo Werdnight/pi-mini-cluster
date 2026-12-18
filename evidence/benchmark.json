@@ -5,23 +5,23 @@
       "2000000000 201326592"
     ],
     "times": [
-      8.15342009998858,
-      7.467307599988999,
-      7.649380999995628
+      10.984381600021152,
+      9.159892199997557,
+      7.965947999997297
     ],
-    "median": 7.649380999995628,
+    "median": 9.159892199997557,
     "hits": 18849934,
     "cgroup": [
       {
-        "cpu_seconds": 6.744578,
-        "throttled_periods": 6
+        "cpu_seconds": 7.780414,
+        "throttled_periods": 0
       },
       {
-        "cpu_seconds": 6.448938,
-        "throttled_periods": 6
+        "cpu_seconds": 8.084245,
+        "throttled_periods": 7
       },
       {
-        "cpu_seconds": 6.87864,
+        "cpu_seconds": 6.51842,
         "throttled_periods": 3
       }
     ]
@@ -33,24 +33,24 @@
       "1000000000 201326592"
     ],
     "times": [
-      6.4102769999881275,
-      7.820535600010771,
-      6.193208399985451
+      14.463415799982613,
+      6.448503100022208,
+      10.497457999998005
     ],
-    "median": 6.4102769999881275,
+    "median": 10.497457999998005,
     "hits": 18849934,
     "cgroup": [
       {
-        "cpu_seconds": 7.430222,
-        "throttled_periods": 44
+        "cpu_seconds": 7.263118,
+        "throttled_periods": 29
       },
       {
-        "cpu_seconds": 7.842437,
-        "throttled_periods": 31
+        "cpu_seconds": 6.321188,
+        "throttled_periods": 37
       },
       {
-        "cpu_seconds": 6.854052,
-        "throttled_periods": 41
+        "cpu_seconds": 6.81084,
+        "throttled_periods": 38
       }
     ]
   },
@@ -63,24 +63,24 @@
       "500000000 201326592"
     ],
     "times": [
-      9.438430600013817,
-      8.947664200008148,
-      8.072893700009445
+      7.628181599982781,
+      9.206123500014655,
+      7.0107112000114284
     ],
-    "median": 8.947664200008148,
+    "median": 7.628181599982781,
     "hits": 18849934,
     "cgroup": [
       {
-        "cpu_seconds": 7.719223,
-        "throttled_periods": 127
+        "cpu_seconds": 7.582781,
+        "throttled_periods": 136
       },
       {
-        "cpu_seconds": 8.340209,
-        "throttled_periods": 148
+        "cpu_seconds": 9.044076,
+        "throttled_periods": 162
       },
       {
-        "cpu_seconds": 7.914223,
-        "throttled_periods": 139
+        "cpu_seconds": 7.440783,
+        "throttled_periods": 131
       }
     ]
   }

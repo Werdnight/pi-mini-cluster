@@ -10,9 +10,7 @@ from mini_cluster.endpoints import Endpoints
 from tests.integration.demo import BASE, api, cmd, issue_token
 
 
-def work(
-    method: str, path: str, body: object | None = None, token: str | None = None
-) -> tuple[int, Any]:
+def work(method: str, path: str, body: object | None = None, token: str | None = None) -> tuple[int, Any]:
     request = urllib.request.Request(
         BASE + path,
         None if body is None else json.dumps(body).encode(),

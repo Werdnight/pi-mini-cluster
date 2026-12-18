@@ -4,6 +4,8 @@
 стандартная библиотека. База — дело API, воркер видит протокол.
 """
 
+from __future__ import annotations
+
 import json
 import multiprocessing as mp
 import os
@@ -15,7 +17,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
-from multiprocessing.connection import Connection
+from multiprocessing.connection import _ConnectionBase
 from types import FrameType
 from typing import Any
 
@@ -31,7 +33,7 @@ POLL = 0.2
 
 # Общее состояние: попытка -> (часть, процесс, труба). Два потока ходят в
 # него: один берёт работу, другой следит за уже взятой.
-ACTIVE: dict[int, tuple[dict[str, Any], mp.Process, Connection[Any]]] = {}
+ACTIVE: dict[int, tuple[dict[str, Any], mp.Process, _ConnectionBase[Any, Any]]] = {}
 LOCK = threading.Lock()
 STOP = threading.Event()
 # Код возврата: по умолчанию — «работать дальше бессмысленно», по сигналу —
@@ -98,7 +100,7 @@ def register() -> None:
             time.sleep(1)
 
 
-def compute(pipe: Connection[Any], points: int, seed: int) -> None:
+def compute(pipe: _ConnectionBase[Any, Any], points: int, seed: int) -> None:
     try:
         pipe.send(count_hits(points, seed))
     finally:
@@ -125,7 +127,7 @@ def start_part(part: dict[str, Any]) -> None:
     )
 
 
-def complete(attempt: int, part: dict[str, Any], proc: mp.Process, pipe: Connection[Any]) -> None:
+def complete(attempt: int, part: dict[str, Any], proc: mp.Process, pipe: _ConnectionBase[Any, Any]) -> None:
     """Отдать результат части в API и убрать её из работы."""
     if proc.exitcode == 0 and pipe.poll():
         outcome, hits, detail = 'done', pipe.recv(), None

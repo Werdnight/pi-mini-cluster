@@ -22,22 +22,25 @@ WORKER = 'claim-test'
 
 def fixture(db: DbConnection, rank_key: float = -1e12) -> tuple[int, int, int]:
     """Задача с двумя частями; на первой висит активная попытка."""
-    job = one[dict[str, Any]](
+    job_row: dict[str, Any] = one(
         db,
         """INSERT INTO jobs(points,chunk,slots,seed,priority,rank_key,state)
         VALUES(20,10,1,1,0,%s,'running') RETURNING id""",
         (rank_key,),
-    )['id']
-    stale = one[dict[str, Any]](
+    )
+    job = job_row['id']
+    stale_row: dict[str, Any] = one(
         db,
         "INSERT INTO parts(job,ordinal,points,seed,state) VALUES(%s,0,10,1,'queued') RETURNING id",
         (job,),
-    )['id']
-    fresh = one[dict[str, Any]](
+    )
+    stale = stale_row['id']
+    fresh_row: dict[str, Any] = one(
         db,
         "INSERT INTO parts(job,ordinal,points,seed,state) VALUES(%s,1,10,1,'queued') RETURNING id",
         (job,),
-    )['id']
+    )
+    fresh = fresh_row['id']
     db.execute(
         """INSERT INTO attempts(part,worker,slots,number,expires)
         VALUES(%s,%s,1,1,clock_timestamp()+interval '1 minute')""",
