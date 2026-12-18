@@ -1,0 +1,22 @@
+# TLS терминирует Caddy, дальше — plain HTTP по внутренней сети Compose.
+# API_DOMAIN — домен стенда; TLS_MODE — internal (свой CA) или пусто (публичный сертификат).
+#
+# На периметре интерактивная документация и схема API закрыты: наружи
+# отдаётся только то, чем пользуются клиент и воркер.
+https://{$API_DOMAIN} {
+    tls {$TLS_MODE}
+    @closed path /docs /docs/* /redoc /redoc/* /openapi.json
+    handle @closed {
+        respond 404
+    }
+    handle {
+        reverse_proxy api:8000
+    }
+}
+
+# Плоский HTTP ведёт на опубликованный порт TLS. Свой автоматический
+# редирект Caddy поставил бы https://домен (порт 443), а опубликован
+# EDGE_HTTPS_PORT: без явного правила клиент уходил бы в никуда.
+http://{$API_DOMAIN} {
+    redir https://{$API_DOMAIN}:{$EDGE_HTTPS_PORT}{uri} 308
+}

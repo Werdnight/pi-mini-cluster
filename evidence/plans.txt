@@ -6,56 +6,75 @@ ANALYZE
 ANALYZE
 DROP INDEX
 BEFORE
-Limit  (cost=972.72..972.74 rows=1 width=93) (actual time=1.161..1.164 rows=1 loops=1)
-  Buffers: shared hit=402
-  ->  LockRows  (cost=972.72..972.74 rows=1 width=93) (actual time=1.160..1.162 rows=1 loops=1)
-        Buffers: shared hit=402
-        ->  Sort  (cost=972.72..972.73 rows=1 width=93) (actual time=1.147..1.149 rows=1 loops=1)
+Limit  (cost=897.35..897.37 rows=1 width=99) (actual time=0.543..0.545 rows=1 loops=1)
+  Buffers: shared hit=403
+  ->  LockRows  (cost=897.35..897.37 rows=1 width=99) (actual time=0.542..0.544 rows=1 loops=1)
+        Buffers: shared hit=403
+        ->  Sort  (cost=897.35..897.36 rows=1 width=99) (actual time=0.537..0.539 rows=1 loops=1)
               Sort Key: j.rank_key, j.id
               Sort Method: quicksort  Memory: 35kB
-              Buffers: shared hit=401
-              ->  Nested Loop  (cost=184.24..972.71 rows=1 width=93) (actual time=0.315..1.022 rows=100 loops=1)
-                    Buffers: shared hit=401
-                    ->  HashAggregate  (cost=183.95..184.98 rows=103 width=14) (actual time=0.276..0.305 rows=100 loops=1)
+              Buffers: shared hit=402
+              ->  Nested Loop  (cost=180.59..897.34 rows=1 width=99) (actual time=0.174..0.486 rows=100 loops=1)
+                    Buffers: shared hit=402
+                    ->  HashAggregate  (cost=180.29..181.22 rows=93 width=20) (actual time=0.161..0.172 rows=100 loops=1)
                           Group Key: p.job
                           Batches: 1  Memory Usage: 24kB
-                          Buffers: shared hit=101
-                          ->  Index Scan using available_parts on parts p  (cost=0.14..183.69 rows=103 width=14) (actual time=0.034..0.220 rows=100 loops=1)
-                                Filter: (state = 'queued'::text)
-                                Buffers: shared hit=101
-                    ->  Index Scan using jobs_pkey on jobs j  (cost=0.29..7.58 rows=1 width=87) (actual time=0.006..0.006 rows=1 loops=100)
+                          Buffers: shared hit=102
+                          ->  Nested Loop Anti Join  (cost=4.30..180.06 rows=93 width=20) (actual time=0.021..0.138 rows=100 loops=1)
+                                Join Filter: (a.part = p.id)
+                                Buffers: shared hit=102
+                                ->  Index Scan using available_parts on parts p  (cost=0.14..167.77 rows=93 width=22) (actual time=0.014..0.113 rows=100 loops=1)
+                                      Filter: (state = 'queued'::text)
+                                      Buffers: shared hit=101
+                                ->  Materialize  (cost=4.16..9.51 rows=2 width=14) (actual time=0.000..0.000 rows=0 loops=100)
+                                      Buffers: shared hit=1
+                                      ->  Bitmap Heap Scan on attempts a  (cost=4.16..9.50 rows=2 width=14) (actual time=0.004..0.005 rows=0 loops=1)
+                                            Recheck Cond: (outcome = 'active'::text)
+                                            Buffers: shared hit=1
+                                            ->  Bitmap Index Scan on one_active_attempt  (cost=0.00..4.15 rows=2 width=0) (actual time=0.001..0.001 rows=0 loops=1)
+                                                  Buffers: shared hit=1
+                    ->  Index Scan using jobs_pkey on jobs j  (cost=0.29..7.63 rows=1 width=87) (actual time=0.003..0.003 rows=1 loops=100)
                           Index Cond: (id = p.job)
                           Filter: ((state = ANY ('{queued,running}'::text[])) AND (slots <= 2))
                           Buffers: shared hit=300
 Planning:
-  Buffers: shared hit=108
-Planning Time: 2.094 ms
-Execution Time: 1.397 ms
+  Buffers: shared hit=142 read=5
+Planning Time: 1.323 ms
+Execution Time: 0.683 ms
 CREATE INDEX
 AFTER
-Limit  (cost=330.52..330.53 rows=1 width=93) (actual time=0.468..0.470 rows=1 loops=1)
-  Buffers: shared hit=202 read=1
-  ->  LockRows  (cost=330.52..330.53 rows=1 width=93) (actual time=0.467..0.469 rows=1 loops=1)
-        Buffers: shared hit=202 read=1
-        ->  Sort  (cost=330.52..330.52 rows=1 width=93) (actual time=0.465..0.466 rows=1 loops=1)
+Limit  (cost=374.83..374.84 rows=1 width=99) (actual time=0.342..0.344 rows=1 loops=1)
+  Buffers: shared hit=203 read=1
+  ->  LockRows  (cost=374.83..374.84 rows=1 width=99) (actual time=0.341..0.343 rows=1 loops=1)
+        Buffers: shared hit=203 read=1
+        ->  Sort  (cost=374.83..374.83 rows=1 width=99) (actual time=0.339..0.341 rows=1 loops=1)
               Sort Key: j.rank_key, j.id
               Sort Method: quicksort  Memory: 35kB
-              Buffers: shared hit=201 read=1
-              ->  Merge Semi Join  (cost=146.30..330.51 rows=1 width=93) (actual time=0.244..0.388 rows=100 loops=1)
-                    Merge Cond: (j.id = p.job)
-                    Buffers: shared hit=201 read=1
-                    ->  Sort  (cost=146.16..146.35 rows=77 width=87) (actual time=0.230..0.235 rows=100 loops=1)
-                          Sort Key: j.id
-                          Sort Method: quicksort  Memory: 34kB
+              Buffers: shared hit=202 read=1
+              ->  Hash Semi Join  (cost=181.37..374.82 rows=1 width=99) (actual time=0.194..0.301 rows=100 loops=1)
+                    Hash Cond: (j.id = p.job)
+                    Buffers: shared hit=202 read=1
+                    ->  Index Scan using ready_jobs on jobs j  (cost=0.14..193.31 rows=107 width=87) (actual time=0.024..0.112 rows=100 loops=1)
+                          Filter: ((state = ANY ('{queued,running}'::text[])) AND (slots <= 2))
                           Buffers: shared hit=100 read=1
-                          ->  Index Scan using ready_jobs on jobs j  (cost=0.14..143.75 rows=77 width=87) (actual time=0.037..0.161 rows=100 loops=1)
-                                Filter: ((state = ANY ('{queued,running}'::text[])) AND (slots <= 2))
-                                Buffers: shared hit=100 read=1
-                    ->  Index Scan using available_parts on parts p  (cost=0.14..183.69 rows=103 width=14) (actual time=0.011..0.116 rows=100 loops=1)
-                          Filter: (state = 'queued'::text)
-                          Buffers: shared hit=101
+                    ->  Hash  (cost=180.06..180.06 rows=93 width=20) (actual time=0.165..0.165 rows=100 loops=1)
+                          Buckets: 1024  Batches: 1  Memory Usage: 13kB
+                          Buffers: shared hit=102
+                          ->  Nested Loop Anti Join  (cost=4.30..180.06 rows=93 width=20) (actual time=0.021..0.145 rows=100 loops=1)
+                                Join Filter: (a.part = p.id)
+                                Buffers: shared hit=102
+                                ->  Index Scan using available_parts on parts p  (cost=0.14..167.77 rows=93 width=22) (actual time=0.010..0.117 rows=100 loops=1)
+                                      Filter: (state = 'queued'::text)
+                                      Buffers: shared hit=101
+                                ->  Materialize  (cost=4.16..9.51 rows=2 width=14) (actual time=0.000..0.000 rows=0 loops=100)
+                                      Buffers: shared hit=1
+                                      ->  Bitmap Heap Scan on attempts a  (cost=4.16..9.50 rows=2 width=14) (actual time=0.005..0.005 rows=0 loops=1)
+                                            Recheck Cond: (outcome = 'active'::text)
+                                            Buffers: shared hit=1
+                                            ->  Bitmap Index Scan on one_active_attempt  (cost=0.00..4.15 rows=2 width=0) (actual time=0.001..0.001 rows=0 loops=1)
+                                                  Buffers: shared hit=1
 Planning:
-  Buffers: shared hit=21 read=1
-Planning Time: 0.829 ms
-Execution Time: 0.604 ms
+  Buffers: shared hit=26 read=1
+Planning Time: 0.621 ms
+Execution Time: 0.453 ms
 ROLLBACK

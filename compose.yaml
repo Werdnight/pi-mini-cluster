@@ -1,10 +1,26 @@
 name: pi-mini-cluster
-x-env: &env
+x-db-env: &db-env
   PGHOST: db
   PGDATABASE: cluster
   PGUSER: cluster
   PGPASSWORD: ${POSTGRES_PASSWORD:?Set a local password in .env}
+  ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
   WORKER_SLOTS: ${WORKER_SLOTS:-2}
+  # Предел ёмкости воркера: сколько слотов сервер отдаст одному воркеру.
+  MAX_WORKER_SLOTS: ${MAX_WORKER_SLOTS:-32}
+x-worker-env: &worker-env
+  # Воркер знает только адрес API и свой токен: базы у него нет.
+  API_URL: http://api:8000
+  WORKER_TOKEN: ${WORKER_TOKEN:-}
+  WORKER_SLOTS: ${WORKER_SLOTS:-2}
+  # Идентификатора воркера тут нет: им будет имя контейнера, а оно у
+  # каждой реплики своё. Общий WORKER_ID на три реплики схлопнул бы их в
+  # одного воркера с общей ёмкостью; задают его только удалённой машине,
+  # где воркер один.
+  #
+  # Внутри сети Compose воркер говорит с API по plain HTTP: TLS нужен
+  # только удалённым машинам, и там путь к CA задаётся на их стороне.
+  WORKER_CA: ''
 services:
   db:
     image: postgres:17-alpine
@@ -22,9 +38,12 @@ services:
       retries: 20
   api:
     build: {context: ., target: api}
-    environment: *env
+    environment: *db-env
     ports: ['127.0.0.1:${API_PORT:-18763}:8000']
     depends_on: {db: {condition: service_healthy}}
+    # Упавший API поднимается сам: стенд не должен оставаться мёртвым
+    # из-за одного сбоя.
+    restart: unless-stopped
     cpus: 0.5
     mem_limit: 192m
     healthcheck:
@@ -35,8 +54,12 @@ services:
   worker:
     build: {context: ., target: worker}
     depends_on: {api: {condition: service_healthy}}
-    environment: *env
+    environment: *worker-env
     deploy: {replicas: 3}
+    # Воркер, умерший от отозванного токена, поднимается сам: иначе после
+    # сбоя стенд молча терял бы часть ёмкости. Ручная остановка
+    # (`docker compose stop`) правило не выполняет — этого требуют сценарии.
+    restart: unless-stopped
     cpus: ${WORKER_CPUS:-1}
     mem_limit: 192m
     healthcheck:

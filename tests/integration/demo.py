@@ -15,7 +15,37 @@ from mini_cluster.endpoints import Endpoints
 
 OUT = Path('evidence')
 OUT.mkdir(exist_ok=True)
+
+
+def load_env() -> None:
+    """Значения из `.env` — там, где переменная окружения не задана."""
+    path = Path('.env')
+    if path.exists():
+        for line in path.read_text(encoding='utf-8').splitlines():
+            line = line.strip()
+            if not line or line.startswith('#') or '=' not in line:
+                continue
+            key, value = line.split('=', 1)
+            os.environ.setdefault(key.strip(), value.strip())
+
+
+load_env()
+
 BASE = 'http://127.0.0.1:' + os.getenv('API_PORT', '18763')
+
+
+def client_token() -> str:
+    return os.getenv('CLIENT_TOKEN', '')
+
+
+def admin_password() -> str:
+    return os.getenv('ADMIN_PASSWORD', '')
+
+
+def require_client_token() -> None:
+    """Без клиентского токена сценарий бессмысленен — говорим об этом прямо."""
+    if not client_token():
+        raise SystemExit('нет CLIENT_TOKEN: выполните `just up`, чтобы выпустить токены')
 
 
 def cmd(*args: str, **kw: Any) -> str:
@@ -25,10 +55,31 @@ def cmd(*args: str, **kw: Any) -> str:
     )
 
 
-def api(path: str, body: object | None = None, method: str | None = None) -> Any:
-    req = urllib.request.Request(BASE + path, None if body is None else json.dumps(body).encode(), method=method)
+def api(path: str, body: object | None = None, method: str | None = None, token: str | None = None) -> Any:
+    headers = {}
+    secret = token if token is not None else client_token()
+    if secret:
+        headers['Authorization'] = f'Bearer {secret}'
+    req = urllib.request.Request(
+        BASE + path,
+        None if body is None else json.dumps(body).encode(),
+        method=method,
+        headers=headers,
+    )
     with urllib.request.urlopen(req, timeout=10) as r:
         return json.load(r)
+
+
+def issue_token(name: str, role: str) -> str:
+    """Выпустить токен через API: пароль администратора из `.env`."""
+    request = urllib.request.Request(
+        BASE + Endpoints.AUTH_TOKENS,
+        json.dumps({'name': name, 'role': role}).encode(),
+        method='POST',
+        headers={'X-Admin-Password': admin_password(), 'Content-Type': 'application/json'},
+    )
+    with urllib.request.urlopen(request, timeout=10) as r:
+        return cast(str, json.load(r)['token'])
 
 
 def submit(n: int, chunk: int, **extra: int) -> int:
@@ -52,6 +103,7 @@ def save(name: str, value: object) -> None:
 
 
 def demo() -> None:
+    require_client_token()
     workers = cmd('docker', 'compose', 'ps', '-q', 'worker').splitlines()
     assert len(workers) >= 3
     try:
@@ -102,7 +154,9 @@ def demo() -> None:
     finally:
         cmd('docker', 'compose', 'start', 'worker')
     save('metrics.json', api(Endpoints.METRICS))
-    (OUT / 'failure.log').write_text(cmd('docker', 'compose', 'logs', '--no-color', 'worker'), encoding='utf-8')
+    # Журнал и API, и воркеров: исход попытки теперь печатает API — в нём
+    # видно, какая часть и с каким исходом закрылась.
+    (OUT / 'failure.log').write_text(cmd('docker', 'compose', 'logs', '--no-color', 'worker', 'api'), encoding='utf-8')
     print('PASS: invalid input, failover, deterministic aggregation, cancellation, priority', flush=True)
 
 

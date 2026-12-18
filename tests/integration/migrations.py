@@ -26,6 +26,10 @@ class IdRow(TypedDict):
     id: int
 
 
+class CountRow(TypedDict):
+    n: int
+
+
 def rejects(conn: DbConnection, statement: str, params: Any = None) -> str | None:
     """Запрос обязан быть отклонён; возвращает класс ошибки или None."""
     try:
@@ -54,9 +58,45 @@ def main() -> None:
         again = [r['name'] for r in conn.execute(db.sql('SELECT name FROM migrations ORDER BY name')).fetchall()]
         assert again == files, f'повторное применение изменило список: {again}'
 
-        for table in ('jobs', 'parts', 'attempts', 'workers'):
+        for table in ('jobs', 'parts', 'attempts', 'workers', 'tokens'):
             row: TableRow = db.one(conn, 'SELECT to_regclass(%s) IS NOT NULL AS t', (table,))
             assert row['t'], f'нет таблицы {table}'
+
+        # У воркера появляется ссылка на выпустивший его токен.
+        column: CountRow = db.one(
+            conn,
+            "SELECT count(*) n FROM information_schema.columns WHERE table_name='workers' AND column_name='token_id'",
+        )
+        assert column['n'] == 1, 'нет колонки workers.token_id'
+
+        # Резерв воркера считается на горячем пути — нужен индекс.
+        index: CountRow = db.one(
+            conn,
+            "SELECT count(*) n FROM pg_indexes WHERE tablename='attempts' AND indexname='active_attempts_worker'",
+        )
+        assert index['n'] == 1, 'нет индекса active_attempts_worker'
+
+        # Роль токена ограничена двумя значениями.
+        expect(
+            conn,
+            'CheckViolation',
+            "INSERT INTO tokens(name,role,token_hash) VALUES('bad-role','admin',decode('00','hex'))",
+        )
+        # Один хеш — один токен. Пробные строки от прошлых прогонов убираем,
+        # иначе проверка зависела бы от того, как часто запускали сценарий.
+        conn.execute(db.sql("DELETE FROM tokens WHERE name IN ('probe','probe-2')"))
+        conn.execute(db.sql("INSERT INTO tokens(name,role,token_hash) VALUES('probe','worker',decode('00','hex'))"))
+        expect(
+            conn,
+            'UniqueViolation',
+            "INSERT INTO tokens(name,role,token_hash) VALUES('probe-2','worker',decode('00','hex'))",
+        )
+        # Имя токена уникально: выпуск с тем же именем — это ротация, а не вторая строка.
+        expect(
+            conn,
+            'UniqueViolation',
+            "INSERT INTO tokens(name,role,token_hash) VALUES('probe','worker',decode('01','hex'))",
+        )
 
         # CHECK-ограничения jobs: точки, приоритет, состояние, попадание в круг.
         expect(
@@ -96,6 +136,8 @@ def main() -> None:
         )
         part = part_row['id']
         conn.execute(db.sql("INSERT INTO workers(id,capacity) VALUES('ci-worker',1) ON CONFLICT(id) DO NOTHING"))
+        # Ссылка воркера на несуществующий токен — нельзя.
+        expect(conn, 'ForeignKeyViolation', "UPDATE workers SET token_id=999999 WHERE id='ci-worker'")
 
         # Попытка с номером повторяется — уникальный индекс.
         conn.execute(
@@ -130,6 +172,11 @@ def main() -> None:
             'ForeignKeyViolation',
             "INSERT INTO attempts(part,worker,slots,number,expires) VALUES(999999,'ci-worker',1,1,now()+interval '1 minute')",
         )
+
+        # Проверки не оставляют следов в живой базе: активная попытка
+        # на части со состоянием `queued` сбивала бы воркеров с
+        # `UniqueViolation`. Всё, что выше, откатывается.
+        conn.rollback()
 
     print('PASS: migrations apply once, constraints hold, repeat apply is a no-op')
 

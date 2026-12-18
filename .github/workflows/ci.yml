@@ -125,6 +125,8 @@ jobs:
       # На настоящем Postgres, а не в памяти: ограничения и частичные индексы
       # проверяет сервер, и только он.
       - run: just check-migrations
+      # Выпуск, ротация и отзыв токенов на настоящем Postgres.
+      - run: just check-auth-db
 
   stack:
     name: test / stack
@@ -144,16 +146,37 @@ jobs:
       - name: install dependencies
         run: uv sync --locked
       - name: start the stack
-        run: |
-          sed 's/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=ci-only/' .env.example > .env
-          docker compose up -d --build --wait
+        run: uv run python tools/bootstrap.py up
       # Задача считается, части сходятся с пересчётом, убитый воркер задачу
       # не теряет.
       - run: just smoke
+      # Протокол воркера: регистрация, выдача, продление, завершение, чужие попытки.
+      - run: just work
+      # Аутентификация: роли, администратор, ротация, отзыв, только хеш в базе.
+      - run: just auth
       # Просроченная попытка не публикует результат: проверка внутри контейнера
       # API, где живёт код планировщика.
       - name: fencing
         run: docker compose exec -T api python - < tests/integration/fencing.py
+      # Взятие части: занятую часть не берут второй раз.
+      - name: claim
+        run: docker compose exec -T api python - < tests/integration/claim.py
+      # Гонка за имя токена: занятое имя даёт 409, а не 500.
+      - name: token race
+        run: docker compose exec -T api python - < tests/integration/token_race.py
+      # TLS-периметр: оверлей с Caddy поднимается, корневой CA извлекается,
+      # документация на периметре закрыта, а HTTP-порт ведёт на TLS-порт.
+      - name: tls perimeter
+        run: |
+          just edge
+          just ca
+          test -s caddy-root.crt
+          test "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost:8443/docs)" = "404"
+          test "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost:8443/redoc)" = "404"
+          test "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost:8443/openapi.json)" = "404"
+          test "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost:8443/health)" = "200"
+          test "$(curl -s -o /dev/null -w '%{redirect_url}' http://localhost:8080/health)" = "https://localhost:8443/health"
+          just edge-down
       - name: logs on failure
         if: failure()
         run: docker compose logs --no-color

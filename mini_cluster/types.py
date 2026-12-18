@@ -1,11 +1,13 @@
 """Доменные типы строк и результатов запросов."""
 
+from datetime import datetime
 from typing import Literal, TypedDict
 
 type JobState = Literal['queued', 'running', 'done', 'failed', 'cancelled']
 type TerminalJobState = Literal['done', 'failed', 'cancelled']
 type PartState = Literal['queued', 'running', 'done', 'failed', 'cancelled']
 type AttemptOutcome = Literal['active', 'done', 'expired', 'cancelled', 'failed']
+type TokenRole = Literal['worker', 'client']
 
 
 class JobParams(TypedDict):
@@ -32,6 +34,12 @@ class CapacityRow(TypedDict):
 
 class UsedSlotsRow(TypedDict):
     used: int
+
+
+class NumberRow(TypedDict):
+    """Номер следующей попытки по части."""
+
+    number: int
 
 
 class ClaimedJob(TypedDict):
@@ -63,3 +71,20 @@ class PartTask(PartRef):
     points: int
     seed: int
     slots: int
+
+
+class TokenRow(TypedDict):
+    """Строка токена: без хеша и без секрета."""
+
+    id: int
+    name: str
+    role: TokenRole
+
+
+class WorkerRow(TypedDict):
+    """Строка воркера: ёмкость, токен и время последнего пульса."""
+
+    id: str
+    capacity: int
+    token_id: int | None
+    seen: datetime

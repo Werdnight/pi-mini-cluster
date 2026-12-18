@@ -11,7 +11,7 @@ import random
 from typing import Any, cast
 
 from mini_cluster.endpoints import Endpoints
-from tests.integration.demo import api, cmd, submit, wait
+from tests.integration.demo import api, cmd, require_client_token, submit, wait
 
 
 def expected_hits(parts: list[dict[str, Any]], seed: int) -> int:
@@ -39,6 +39,7 @@ def check_result(job: int) -> dict[str, Any]:
 
 
 def smoke() -> None:
+    require_client_token()
     assert api(Endpoints.HEALTH)['healthy'], 'api не отвечает'
 
     # Обычная задача: части считаются независимо, сумма сходится.
@@ -54,10 +55,14 @@ def smoke() -> None:
     victim = next(a['worker'] for a in history if a['outcome'] == 'active')
     container = next(c for c in cmd('docker', 'compose', 'ps', '-q', 'worker').splitlines() if c.startswith(victim))
     cmd('docker', 'kill', container)
-    check_result(job)
-    history = cast(list[dict[str, Any]], api(Endpoints.job_attempts(job)))
-    assert 'expired' in {a['outcome'] for a in history}, 'просроченная попытка не зафиксирована'
-    assert len({a['worker'] for a in history}) >= 2, 'задачу пересчитал тот же воркер'
+    try:
+        check_result(job)
+        history = cast(list[dict[str, Any]], api(Endpoints.job_attempts(job)))
+        assert 'expired' in {a['outcome'] for a in history}, 'просроченная попытка не зафиксирована'
+        assert len({a['worker'] for a in history}) >= 2, 'задачу пересчитал тот же воркер'
+    finally:
+        # Воркер возвращается: стенд должен остаться таким же, каким был.
+        cmd('docker', 'start', container)
     print('PASS: health, deterministic result, worker death does not lose the job', flush=True)
 
 

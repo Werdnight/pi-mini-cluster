@@ -1,14 +1,13 @@
-﻿      id      | capacity | peak | within_capacity 
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U cluster -d cluster -f - < tests/sql/cleanup.sql
+DELETE 1
+DELETE 2
+DELETE 0
+DELETE 0
+docker compose exec -T db psql -U cluster -d cluster -f - < tests/sql/capacity.sql
+      id      | capacity | peak | within_capacity 
 --------------+----------+------+-----------------
- 02b9b18bf662 |        2 |    2 | t
- 05241e67b804 |        2 |    2 | t
- 05a681dbe563 |        2 |    2 | t
- 29b21c0f74e7 |        2 |    2 | t
- 2dc09ad3b0a3 |        2 |    2 | t
- 6b771f06e0c8 |        2 |    2 | t
- 7da8b4a3a3d6 |        2 |    2 | t
- 969973fd0125 |        2 |    2 | t
- b696832c284d |        2 |    2 | t
- e0e76c796e64 |        2 |    2 | t
-(10 rows)
+ 016c061d21bb |        2 |    1 | t
+ 1eccf4c8fb25 |        2 |    1 | t
+ b88592861a2e |        2 |    1 | t
+(3 rows)
 

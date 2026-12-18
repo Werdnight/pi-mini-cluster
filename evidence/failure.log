@@ -1,16 +1,1085 @@
-worker-2  | worker=dc1078230569 job=23 part=312 attempt=314 free_slots=0
-worker-3  | worker=5fca8a2cb876 job=23 part=314 attempt=316 free_slots=0
-worker-3  | job=23 part=314 attempt=316 outcome=done
-worker-3  | worker=5fca8a2cb876 job=24 part=315 attempt=318 free_slots=1
-worker-3  | worker=5fca8a2cb876 job=24 part=317 attempt=320 free_slots=0
-worker-1  | worker=87ebcd8cad78 job=23 part=313 attempt=315 free_slots=0
-worker-1  | job=23 part=312 attempt=314 outcome=expired
-worker-1  | job=23 part=313 attempt=315 outcome=done
-worker-1  | worker=87ebcd8cad78 job=23 part=312 attempt=317 free_slots=0
-worker-1  | job=23 part=312 attempt=317 outcome=done
-worker-1  | worker=87ebcd8cad78 job=24 part=316 attempt=319 free_slots=1
-worker-1  | worker=87ebcd8cad78 job=24 part=318 attempt=321 free_slots=0
-worker-1  | worker=87ebcd8cad78 job=26 part=320 attempt=322 free_slots=0
-worker-1  | job=26 part=320 attempt=322 outcome=done
-worker-1  | worker=87ebcd8cad78 job=25 part=319 attempt=323 free_slots=1
-worker-1  | job=25 part=319 attempt=323 outcome=done
+worker-1  | worker=7e3ae4455fed job=29 part=312 attempt=314
+worker-1  | worker=7e3ae4455fed job=31 part=317 attempt=320
+worker-1  | worker=7e3ae4455fed job=33 part=321 attempt=323
+worker-1  | worker=7e3ae4455fed job=35 part=323 attempt=325
+worker-1  | worker=7e3ae4455fed job=36 part=325 attempt=327
+worker-3  | worker=a5becdfef041 job=29 part=313 attempt=315
+worker-3  | worker=a5becdfef041 job=32 part=318 attempt=319
+worker-1  | worker=7e3ae4455fed job=45 part=329 attempt=336
+worker-1  | worker=7e3ae4455fed job=46 part=332 attempt=340
+worker-1  | worker=7e3ae4455fed job=46 part=330 attempt=341
+api-1     | INFO:     Started server process [1]
+api-1     | INFO:     Waiting for application startup.
+api-1     | INFO:     Application startup complete.
+worker-1  | worker=7e3ae4455fed job=49 part=338 attempt=343
+worker-2  | worker=dcb6b3c5029e job=31 part=316 attempt=318
+worker-2  | worker=dcb6b3c5029e job=36 part=325 attempt=328
+api-1     | INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+worker-1  | worker=7e3ae4455fed job=48 part=337 attempt=344
+worker-2  | worker=dcb6b3c5029e job=44 part=328 attempt=335
+worker-2  | worker=dcb6b3c5029e job=46 part=331 attempt=339
+worker-2  | worker=dcb6b3c5029e job=47 part=333 attempt=342
+worker-2  | worker=dcb6b3c5029e attempt=342 аренда потеряна
+worker-3  | worker=a5becdfef041 job=32 part=319 attempt=321
+worker-3  | worker=a5becdfef041 job=33 part=320 attempt=322
+worker-3  | worker=a5becdfef041 job=35 part=324 attempt=326
+worker-3  | worker=a5becdfef041 job=44 part=327 attempt=334
+worker-3  | worker=a5becdfef041 job=45 part=329 attempt=337
+worker-3  | worker=a5becdfef041 job=46 part=330 attempt=338
+api-1     | INFO:     127.0.0.1:51380 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:57982 - "POST /work/register HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:58006 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:41380 - "POST /work/register HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:41392 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:48492 - "POST /work/register HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:48514 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:58018 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:41402 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:48528 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:58022 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:41414 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:51382 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:48542 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:58038 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:41416 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:48544 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:58044 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:41426 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:48552 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:57994 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.4:58064 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:41390 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.5:41436 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:48504 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.6:48570 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:58068 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:51386 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:41446 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:59542 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:55224 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:36336 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:59556 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:55228 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:36348 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:59564 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:55234 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:36356 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:59566 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:59198 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:55244 - "GET /work/status?worker=7e3ae4455fed HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:58058 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.5:36372 - "GET /work/status?worker=dcb6b3c5029e HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:41428 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.4:55264 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:59568 - "GET /work/status?worker=a5becdfef041 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:36376 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:48560 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.6:59592 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:55272 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:36378 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:59608 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:55282 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:36380 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:59610 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:55284 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:59206 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:36394 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:59614 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:55296 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:36398 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:55248 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.6:59626 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:36374 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.6:59584 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.4:55308 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:36416 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:59638 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:39826 - "POST /auth/tokens HTTP/1.1" 401 Unauthorized
+api-1     | INFO:     127.0.0.1:39828 - "POST /auth/tokens HTTP/1.1" 401 Unauthorized
+api-1     | INFO:     127.0.0.1:39836 - "POST /auth/tokens HTTP/1.1" 201 Created
+api-1     | INFO:     127.0.0.1:39852 - "GET /auth/tokens HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:39866 - "GET /metrics HTTP/1.1" 401 Unauthorized
+api-1     | INFO:     127.0.0.1:39870 - "GET /metrics HTTP/1.1" 403 Forbidden
+api-1     | INFO:     172.18.0.4:44404 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:39872 - "GET /openapi.json HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:39888 - "POST /auth/tokens HTTP/1.1" 201 Created
+api-1     | INFO:     172.18.0.5:34124 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:39900 - "GET /metrics HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:39916 - "POST /auth/tokens HTTP/1.1" 201 Created
+api-1     | INFO:     127.0.0.1:39932 - "GET /metrics HTTP/1.1" 401 Unauthorized
+api-1     | INFO:     172.18.0.6:59628 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:39948 - "GET /metrics HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:39962 - "POST /auth/tokens HTTP/1.1" 409 Conflict
+api-1     | INFO:     127.0.0.1:39970 - "POST /auth/tokens HTTP/1.1" 400 Bad Request
+api-1     | submitted job=29
+api-1     | INFO:     127.0.0.1:39972 - "POST /jobs HTTP/1.1" 201 Created
+api-1     | INFO:     127.0.0.1:39992 - "POST /jobs HTTP/1.1" 401 Unauthorized
+api-1     | INFO:     127.0.0.1:39976 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:55300 - "POST /work/claim HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:59634 - "POST /work/claim HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:44412 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:34140 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | job=29 part=312 attempt=314 outcome=done
+api-1     | INFO:     172.18.0.4:44426 - "POST /work/complete HTTP/1.1" 200 OK
+api-1     | job=29 part=313 attempt=315 outcome=done
+api-1     | INFO:     172.18.0.6:59650 - "POST /work/complete HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:59658 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:44430 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:34142 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:59670 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:44446 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:44456 - "GET /work/status?worker=7e3ae4455fed HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:36408 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.5:34156 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:34178 - "GET /work/status?worker=dcb6b3c5029e HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:59686 - "GET /work/status?worker=a5becdfef041 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:59682 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:44472 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:34180 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:59698 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:39996 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:44486 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:34194 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:59712 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:44418 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.6:59636 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.4:44514 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:34198 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:59726 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:44520 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:34202 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:59730 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:34162 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.5:34216 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:44528 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:40012 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:59738 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:34582 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:55852 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:46208 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:34590 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:55858 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:46222 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:44498 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.6:59716 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.4:55884 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:34598 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:46246 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:49120 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:34608 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:55888 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:46258 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:34212 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.4:55890 - "GET /work/status?worker=7e3ae4455fed HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:34632 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:55894 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:34644 - "GET /work/status?worker=dcb6b3c5029e HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:46260 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:46266 - "GET /work/status?worker=a5becdfef041 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:34646 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:55908 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:46272 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:49124 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:55910 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:34648 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:55868 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.6:46236 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.6:46280 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:55934 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:34652 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:46282 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:34660 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:55950 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:46292 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:34616 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.5:34678 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:55962 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:60168 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:55986 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:43202 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:34584 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:60182 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:55922 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.4:43210 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:46278 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.5:34588 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:60200 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:43236 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:34596 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:60208 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:55998 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:43244 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:34598 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:60222 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:34666 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.4:43248 - "GET /work/status?worker=7e3ae4455fed HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:43258 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:34616 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:34634 - "GET /work/status?worker=dcb6b3c5029e HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:60238 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:60252 - "GET /work/status?worker=a5becdfef041 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:43268 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:34644 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:60260 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:43220 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.6:60192 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.4:43280 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:34646 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:60284 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:56014 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:43290 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:34656 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:56024 - "POST /auth/tokens HTTP/1.1" 201 Created
+api-1     | INFO:     172.18.0.6:60292 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | submitted job=31
+api-1     | INFO:     127.0.0.1:56026 - "POST /jobs HTTP/1.1" 201 Created
+api-1     | submitted job=32
+api-1     | INFO:     127.0.0.1:56028 - "POST /jobs HTTP/1.1" 201 Created
+api-1     | INFO:     172.18.0.5:34608 - "POST /work/claim HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:60272 - "POST /work/claim HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:43278 - "POST /work/claim HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:60302 - "POST /work/claim HTTP/1.1" 200 OK
+api-1     | job=32 part=318 attempt=319 outcome=done
+api-1     | INFO:     172.18.0.6:60314 - "POST /work/complete HTTP/1.1" 200 OK
+api-1     | job=31 part=316 attempt=318 outcome=done
+api-1     | INFO:     172.18.0.5:34674 - "POST /work/complete HTTP/1.1" 200 OK
+api-1     | job=31 part=317 attempt=320 outcome=done
+api-1     | INFO:     172.18.0.4:43300 - "POST /work/complete HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:43314 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | job=32 part=319 attempt=321 outcome=done
+api-1     | INFO:     172.18.0.6:60328 - "POST /work/complete HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:34684 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:60340 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:38670 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:58622 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:37470 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:38684 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:58634 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:37486 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:38516 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:38692 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:58646 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:37496 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:38694 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:58662 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:37512 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:34664 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.4:43294 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.6:60324 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.4:38714 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:58692 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:37528 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:38716 - "GET /work/status?worker=7e3ae4455fed HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:38532 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:38722 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:58708 - "GET /work/status?worker=dcb6b3c5029e HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:58712 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:37530 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:37544 - "GET /work/status?worker=a5becdfef041 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:38736 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:58722 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:37554 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:38744 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:37560 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:58736 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:38754 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:58678 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.4:38706 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.6:37522 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     127.0.0.1:38534 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:58740 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:37568 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:38770 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:58754 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:37584 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:51654 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:41838 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:47150 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:51664 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:41852 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:47162 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:51678 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:49732 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:41858 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:47168 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:51688 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:41872 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:47170 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:58744 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.4:38764 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.6:37576 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.4:51706 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:47188 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:41880 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:51720 - "GET /work/status?worker=7e3ae4455fed HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:51730 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:47202 - "GET /work/status?worker=dcb6b3c5029e HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:41892 - "GET /work/status?worker=a5becdfef041 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:41900 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:47216 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:49736 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:51744 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:47232 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:41916 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:51756 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:47234 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:41920 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:51758 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:51692 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.5:47172 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.5:47248 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:41924 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:41874 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.4:57016 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:35282 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:40872 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:56214 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:57030 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:40882 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:56224 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:35284 - "POST /auth/tokens HTTP/1.1" 401 Unauthorized
+api-1     | INFO:     127.0.0.1:35300 - "POST /auth/tokens HTTP/1.1" 401 Unauthorized
+api-1     | INFO:     127.0.0.1:35312 - "POST /auth/tokens HTTP/1.1" 201 Created
+api-1     | INFO:     127.0.0.1:35316 - "GET /auth/tokens HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:35326 - "GET /metrics HTTP/1.1" 401 Unauthorized
+api-1     | INFO:     127.0.0.1:35342 - "GET /metrics HTTP/1.1" 403 Forbidden
+api-1     | INFO:     127.0.0.1:35346 - "GET /openapi.json HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:35358 - "POST /auth/tokens HTTP/1.1" 201 Created
+api-1     | INFO:     127.0.0.1:35360 - "GET /metrics HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:35368 - "POST /auth/tokens HTTP/1.1" 201 Created
+api-1     | INFO:     127.0.0.1:35384 - "GET /metrics HTTP/1.1" 401 Unauthorized
+api-1     | INFO:     127.0.0.1:35390 - "GET /metrics HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:35398 - "POST /auth/tokens HTTP/1.1" 409 Conflict
+api-1     | INFO:     127.0.0.1:35400 - "POST /auth/tokens HTTP/1.1" 400 Bad Request
+api-1     | submitted job=33
+api-1     | INFO:     127.0.0.1:35408 - "POST /jobs HTTP/1.1" 201 Created
+api-1     | INFO:     127.0.0.1:35414 - "POST /jobs HTTP/1.1" 400 Bad Request
+api-1     | INFO:     172.18.0.6:41940 - "POST /work/claim HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:51766 - "POST /work/claim HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:35418 - "DELETE /auth/tokens/6 HTTP/1.1" 204 No Content
+api-1     | INFO:     127.0.0.1:35424 - "GET /metrics HTTP/1.1" 401 Unauthorized
+api-1     | INFO:     127.0.0.1:35426 - "DELETE /auth/tokens/6 HTTP/1.1" 204 No Content
+api-1     | INFO:     127.0.0.1:35442 - "DELETE /auth/tokens/999999 HTTP/1.1" 404 Not Found
+api-1     | INFO:     203.0.113.7:0 - "POST /auth/tokens HTTP/1.1" 401 Unauthorized
+api-1     | INFO:     203.0.113.7:0 - "POST /auth/tokens HTTP/1.1" 401 Unauthorized
+api-1     | INFO:     203.0.113.7:0 - "POST /auth/tokens HTTP/1.1" 401 Unauthorized
+api-1     | INFO:     203.0.113.7:0 - "POST /auth/tokens HTTP/1.1" 401 Unauthorized
+api-1     | INFO:     203.0.113.7:0 - "POST /auth/tokens HTTP/1.1" 401 Unauthorized
+api-1     | INFO:     203.0.113.7:0 - "POST /auth/tokens HTTP/1.1" 429 Too Many Requests
+api-1     | INFO:     127.0.0.1:35532 - "POST /auth/tokens HTTP/1.1" 201 Created
+api-1     | INFO:     172.18.0.4:57048 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | job=33 part=320 attempt=322 outcome=done
+api-1     | INFO:     172.18.0.6:56248 - "POST /work/complete HTTP/1.1" 200 OK
+api-1     | job=33 part=321 attempt=323 outcome=done
+api-1     | INFO:     172.18.0.4:57056 - "POST /work/complete HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:40888 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:56254 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:57064 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:35548 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:56260 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:40890 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:57074 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:47256 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.5:40908 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:56262 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:57078 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:56278 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:40912 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:57088 - "GET /work/status?worker=7e3ae4455fed HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:57092 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:40914 - "GET /work/status?worker=dcb6b3c5029e HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:56282 - "GET /work/status?worker=a5becdfef041 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:34910 - "POST /auth/tokens HTTP/1.1" 201 Created
+api-1     | INFO:     172.18.0.1:34926 - "POST /auth/tokens HTTP/1.1" 201 Created
+api-1     | INFO:     172.18.0.1:34942 - "POST /work/register HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:34946 - "POST /work/register HTTP/1.1" 409 Conflict
+api-1     | INFO:     172.18.0.1:34954 - "POST /work/register HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:35562 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:38464 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:34956 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | submitted job=34
+api-1     | INFO:     172.18.0.1:49430 - "POST /jobs HTTP/1.1" 201 Created
+api-1     | INFO:     172.18.0.1:49434 - "POST /work/claim HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:49444 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:49458 - "POST /work/complete HTTP/1.1" 403 Forbidden
+api-1     | INFO:     172.18.0.1:49474 - "POST /work/claim HTTP/1.1" 409 Conflict
+api-1     | job=34 part=322 attempt=324 outcome=done
+api-1     | INFO:     172.18.0.1:49484 - "POST /work/complete HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:49500 - "POST /work/complete HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:49502 - "POST /work/complete HTTP/1.1" 400 Bad Request
+api-1     | INFO:     172.18.0.1:49506 - "GET /work/status?worker=work-test-worker-1 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:49508 - "GET /jobs/34 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:49512 - "GET /jobs/34 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:41056 - "POST /work/register HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:41070 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:60028 - "POST /work/register HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:60052 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:49524 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:59028 - "POST /work/register HTTP/1.1" 200 OK
+api-1     | submitted job=35
+api-1     | INFO:     172.18.0.1:49530 - "POST /jobs HTTP/1.1" 201 Created
+api-1     | INFO:     172.18.0.4:41064 - "POST /work/claim HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:59034 - "POST /work/claim HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:59038 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:49532 - "GET /jobs/35 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:49536 - "GET /jobs/35 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:41096 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:60068 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:38468 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:49546 - "GET /jobs/35 HTTP/1.1" 200 OK
+api-1     | job=35 part=324 attempt=326 outcome=done
+api-1     | INFO:     172.18.0.6:59064 - "POST /work/complete HTTP/1.1" 200 OK
+api-1     | job=35 part=323 attempt=325 outcome=done
+api-1     | INFO:     172.18.0.4:41100 - "POST /work/complete HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:49556 - "GET /jobs/35 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:49568 - "GET /jobs/35/parts HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:59066 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:41106 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:60074 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | submitted job=36
+api-1     | INFO:     172.18.0.1:49580 - "POST /jobs HTTP/1.1" 201 Created
+api-1     | INFO:     172.18.0.4:41080 - "POST /work/claim HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:49590 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:49600 - "GET /jobs/36/attempts HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:59070 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:41134 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:60084 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:49602 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:49610 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:49612 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:59078 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:49618 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:60096 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:49622 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:49624 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:49636 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:49642 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:49644 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:38480 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:60042 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.6:59082 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:60116 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:49648 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:49660 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:49676 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:49684 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:59048 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.1:49692 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:48244 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:56228 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:52734 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:56232 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:56234 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:56238 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:56242 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:56252 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:48250 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:52746 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:56262 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:56276 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:56284 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:56288 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:56292 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:48252 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:56302 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:52754 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:56306 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:56320 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:36892 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:56322 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:56328 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:56332 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:48260 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:52762 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:56338 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | job=36 part=325 attempt=327 outcome=expired
+api-1     | INFO:     172.18.0.5:60106 - "POST /work/claim HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:56348 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:56350 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:56362 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:48264 - "GET /work/status?worker=a5becdfef041 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:56374 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:52774 - "GET /work/status?worker=dcb6b3c5029e HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:48268 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:56380 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:52790 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:56390 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:56402 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:59094 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.1:56416 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:56420 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:56434 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:48294 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:52800 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:56448 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:56456 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:56464 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | job=36 part=325 attempt=328 outcome=done
+api-1     | INFO:     172.18.0.5:52810 - "POST /work/complete HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:56478 - "GET /jobs/36 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:56492 - "GET /jobs/36/parts HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:48304 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:36908 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:52816 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:48320 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:52826 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:48332 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:52772 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.5:52836 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:48346 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:56508 - "GET /jobs/36/attempts HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:52844 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:48284 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     127.0.0.1:50662 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:37716 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:54284 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:37720 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:54300 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:37726 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:54316 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:50666 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:52830 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.6:37742 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:54338 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:37746 - "GET /work/status?worker=a5becdfef041 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:54346 - "GET /work/status?worker=dcb6b3c5029e HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:37752 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:54350 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:48362 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.6:37776 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:54354 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:37790 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:54370 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:50680 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:37802 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:54384 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:54328 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.6:37804 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:54392 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:48752 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:37764 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.5:33438 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:49432 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:48768 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:33452 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:48776 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:33458 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:48778 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:33464 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:54390 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.6:48794 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:49442 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:33490 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:48800 - "GET /work/status?worker=a5becdfef041 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:48766 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.5:33494 - "GET /work/status?worker=dcb6b3c5029e HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:48826 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:33502 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:48838 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:33506 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:48852 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:33518 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:49450 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:48858 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:33532 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:33478 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.6:48864 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:33554 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:48812 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.6:33024 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:47236 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:55952 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:33038 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:47238 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:33048 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:47254 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:33062 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:47264 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:33546 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.4:38376 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:33064 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:47296 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:55958 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:33012 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.6:33072 - "GET /work/status?worker=a5becdfef041 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:47298 - "GET /work/status?worker=dcb6b3c5029e HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:33080 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:47314 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:33090 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:47324 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:33098 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:47338 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:55962 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:33104 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:47280 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.5:47362 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.4:38376 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:41358 - "GET /redoc HTTP/1.1" 404 Not Found
+api-1     | INFO:     172.18.0.6:33120 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:41252 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:33070 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.6:58396 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:41260 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:40640 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:58412 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:41276 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:58424 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:41292 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:47352 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.6:58432 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:41314 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:58438 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:41322 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:58382 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     127.0.0.1:40650 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:58456 - "GET /work/status?worker=a5becdfef041 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:41328 - "GET /work/status?worker=dcb6b3c5029e HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:58458 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:41342 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:58462 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:41348 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:58470 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:41364 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:41302 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     127.0.0.1:40652 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:58474 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:41390 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:58212 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:58448 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.5:50590 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:58226 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:50596 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:58234 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:56082 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:50600 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:58242 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:50612 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:41374 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.6:58250 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:50628 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:58252 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:58218 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.5:50636 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:58266 - "GET /work/status?worker=a5becdfef041 HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:56096 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:50644 - "GET /work/status?worker=dcb6b3c5029e HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:58274 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:50656 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:58284 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:50668 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:58288 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:50678 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:50620 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.6:58300 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:56100 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:50690 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:58256 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.6:55722 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:43136 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:55734 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:43142 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:55746 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:43144 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:53164 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:55748 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:50688 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.5:43160 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:55754 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:43170 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:55708 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.6:55774 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:43176 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:55782 - "GET /work/status?worker=a5becdfef041 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:43192 - "GET /work/status?worker=dcb6b3c5029e HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:55790 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:53166 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:43200 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:55792 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:43204 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:55808 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:43154 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.5:43224 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:34902 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:40558 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:48916 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:55760 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.6:34912 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:48920 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:34914 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:48936 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:34924 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:48950 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:40572 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:34928 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:43218 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.5:48954 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:34930 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:48962 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:34906 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.6:34940 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:48966 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:34956 - "GET /work/status?worker=a5becdfef041 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:34962 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:48972 - "GET /work/status?worker=dcb6b3c5029e HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:40582 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:48986 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:53078 - "POST /work/register HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:45916 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:53102 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | submitted job=44
+api-1     | INFO:     172.18.0.1:45924 - "POST /jobs HTTP/1.1" 201 Created
+api-1     | INFO:     172.18.0.6:34938 - "POST /work/claim HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:48952 - "POST /work/claim HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:45940 - "GET /jobs/44 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:45946 - "GET /jobs/44 HTTP/1.1" 200 OK
+api-1     | job=44 part=328 attempt=335 outcome=done
+api-1     | INFO:     172.18.0.5:49000 - "POST /work/complete HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:34992 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:45948 - "GET /jobs/44 HTTP/1.1" 200 OK
+api-1     | job=44 part=327 attempt=334 outcome=done
+api-1     | INFO:     172.18.0.6:35000 - "POST /work/complete HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:45962 - "GET /jobs/44 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:45976 - "GET /jobs/44/parts HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:49014 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:53108 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | submitted job=45
+api-1     | INFO:     172.18.0.1:45984 - "POST /jobs HTTP/1.1" 201 Created
+api-1     | INFO:     172.18.0.7:53086 - "POST /work/claim HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:45996 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:35004 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:45998 - "GET /jobs/45/attempts HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:49026 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:39804 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:39806 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:39822 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:40414 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:39838 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:45430 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:39844 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:39852 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:36098 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:39856 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:40430 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:39858 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:39874 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:45446 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:39890 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:39898 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:39914 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:39928 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:40440 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:39932 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:39938 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:45454 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:34978 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.5:48988 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.1:39940 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:39956 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:39962 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:40460 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:39970 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:39986 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:45470 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:40002 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:40016 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:40024 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:40030 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:40464 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:36100 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:40040 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:45476 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:40042 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:40048 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:40056 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:40072 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:40480 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:40086 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | job=45 part=329 attempt=336 outcome=expired
+api-1     | INFO:     172.18.0.6:40454 - "POST /work/claim HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:45478 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:40100 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:40106 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:40114 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:40124 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:40496 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:40134 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:40150 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:45482 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:40164 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:40176 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:40190 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:40206 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:40502 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:45488 - "GET /work/status?worker=dcb6b3c5029e HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:40518 - "GET /work/status?worker=a5becdfef041 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:40208 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:45466 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.5:45494 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:40216 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | job=45 part=329 attempt=337 outcome=done
+api-1     | INFO:     172.18.0.6:40532 - "POST /work/complete HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:40222 - "GET /jobs/45 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:40234 - "GET /jobs/45/parts HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:36108 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:40542 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:45512 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:33484 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:55294 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:33500 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:40492 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.5:55306 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:33514 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:40612 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:44654 - "GET /jobs/45/attempts HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:55310 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:53652 - "POST /work/register HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:53678 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:44656 - "POST /jobs HTTP/1.1" 400 Bad Request
+api-1     | submitted job=46
+api-1     | INFO:     172.18.0.1:44666 - "POST /jobs HTTP/1.1" 201 Created
+api-1     | INFO:     172.18.0.6:33512 - "POST /work/claim HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:44674 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:33526 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:44690 - "GET /jobs/46/attempts HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:45496 - "POST /work/claim HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:53662 - "POST /work/claim HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:55318 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:44694 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:44700 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:53690 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:44716 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:44720 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:44728 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:55332 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:44732 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:44744 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:44746 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:53694 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:44762 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:44770 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:44784 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:55346 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:44788 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:44792 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:40620 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:44794 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:53698 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:44810 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:44818 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:44834 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:55356 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:44840 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:44854 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:53704 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:44866 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:44878 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:44894 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:55360 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:44896 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:44902 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:44906 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:53716 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:44920 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:44932 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:55374 - "GET /work/status?worker=dcb6b3c5029e HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:44948 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:55388 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:44952 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:44960 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:44976 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:53728 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | job=46 part=330 attempt=338 outcome=expired
+api-1     | INFO:     172.18.0.1:44992 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:40626 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:44998 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:55404 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | job=46 part=332 attempt=340 outcome=done
+api-1     | INFO:     172.18.0.7:53736 - "POST /work/complete HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:45002 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:55582 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:53744 - "POST /work/claim HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:55594 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:43092 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | job=46 part=331 attempt=339 outcome=done
+api-1     | INFO:     172.18.0.5:60620 - "POST /work/complete HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:55604 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:55614 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:55620 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:60638 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:55636 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:55640 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:43100 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:55656 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:55658 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:55674 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:55682 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:60646 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:55698 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:55714 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:43110 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:55724 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:55728 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:55732 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:55742 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:60656 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:52866 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:43124 - "GET /work/status?worker=7e3ae4455fed HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:55752 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:43138 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:55762 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:55770 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:55786 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:55800 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:60666 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:55802 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:43140 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:55818 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:55822 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:55824 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:55838 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:60678 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:55846 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:60626 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.1:55858 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:43152 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:55872 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:55888 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:55896 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:55910 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:60694 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:55916 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | job=46 part=330 attempt=341 outcome=done
+api-1     | INFO:     172.18.0.7:43164 - "POST /work/complete HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:55922 - "GET /jobs/46 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:43186 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:55934 - "GET /jobs/46/attempts HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:52880 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:55938 - "GET /jobs/46/parts HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:60702 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:43188 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:60708 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:43194 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:60722 - "GET /work/status?worker=dcb6b3c5029e HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:60738 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:43210 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:60682 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.5:46150 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:37256 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:36154 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:43180 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.5:46180 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:36176 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:46188 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:36182 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:46204 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:36192 - "GET /work/status?worker=7e3ae4455fed HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:37260 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:36196 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:46220 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:36208 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:46166 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.5:46244 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:36218 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:36166 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.5:46252 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:36242 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:37264 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:46264 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:36252 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:46278 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:36258 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:46282 - "GET /work/status?worker=dcb6b3c5029e HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:46290 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:42828 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:46232 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.5:42434 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:52700 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:36230 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.7:42854 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:42438 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:42858 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:42448 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:42872 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:42454 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:42884 - "GET /work/status?worker=7e3ae4455fed HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:42886 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:52708 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:42460 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:42430 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.7:42892 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:42482 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:42844 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.7:42904 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:42496 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:42906 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:42502 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:52724 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:42910 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:42508 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:42912 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:40420 - "GET /work/status?worker=dcb6b3c5029e HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:40426 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:42474 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.7:42826 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:40444 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:42900 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     127.0.0.1:58682 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:42854 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:40446 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:42866 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:40450 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:42868 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:40460 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:42870 - "GET /work/status?worker=7e3ae4455fed HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:42880 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:40472 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:58684 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:40442 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.7:42890 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:42838 - "POST /work/claim HTTP/1.1" 204 No Content
+api-1     | INFO:     172.18.0.5:40486 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.7:42910 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | submitted job=47
+api-1     | INFO:     172.18.0.1:35146 - "POST /jobs HTTP/1.1" 201 Created
+api-1     | INFO:     172.18.0.5:40482 - "POST /work/claim HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:35158 - "GET /jobs/47 HTTP/1.1" 200 OK
+api-1     | cancelled job=47
+api-1     | INFO:     172.18.0.1:35170 - "DELETE /jobs/47 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:35176 - "GET /jobs/47 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:40506 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:35188 - "GET /jobs/47/attempts HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:40010 - "POST /work/register HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:40030 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:58698 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:34532 - "GET /work/status?worker=dcb6b3c5029e HTTP/1.1" 200 OK
+api-1     | submitted job=48
+api-1     | INFO:     172.18.0.1:52916 - "POST /jobs HTTP/1.1" 201 Created
+api-1     | submitted job=49
+api-1     | INFO:     172.18.0.1:52926 - "POST /jobs HTTP/1.1" 201 Created
+api-1     | submitted job=50
+api-1     | INFO:     172.18.0.1:52932 - "POST /jobs HTTP/1.1" 201 Created
+api-1     | cancelled job=50
+api-1     | INFO:     172.18.0.1:52944 - "DELETE /jobs/50 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:52946 - "GET /jobs/49 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:52954 - "GET /jobs/49 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:34538 - "POST /work/register HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:34546 - "POST /work/claim HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:34552 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:52968 - "GET /jobs/49 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:52984 - "GET /jobs/49 HTTP/1.1" 200 OK
+api-1     | job=49 part=338 attempt=343 outcome=done
+api-1     | INFO:     172.18.0.5:34560 - "POST /work/complete HTTP/1.1" 200 OK
+api-1     | INFO:     127.0.0.1:56240 - "GET /health HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:52986 - "GET /jobs/49 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:34576 - "POST /work/claim HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:52990 - "GET /jobs/48 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:53006 - "GET /jobs/48 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:34592 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | job=48 part=337 attempt=344 outcome=done
+api-1     | INFO:     172.18.0.5:34594 - "POST /work/complete HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:53012 - "GET /jobs/48 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:53016 - "GET /jobs/50 HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.1:53030 - "GET /metrics HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:49084 - "POST /work/register HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.6:49104 - "POST /work/renew HTTP/1.1" 200 OK
+api-1     | INFO:     172.18.0.5:34608 - "POST /work/renew HTTP/1.1" 200 OK
