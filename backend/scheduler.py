@@ -1,7 +1,7 @@
 from pathlib import Path
 from core import cfg, log, TASKS
 
-CLAIM = Path(__file__).with_name("claim.sql").read_text()
+CLAIM = (Path(__file__).with_name("sql") / "claim.sql").read_text()
 
 
 async def claim(db, worker, free):
