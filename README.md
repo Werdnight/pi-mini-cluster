@@ -54,6 +54,7 @@ just test
 mini_cluster/            пакет приложения
   api.py                 HTTP API на FastAPI
   db.py                  подключение к PostgreSQL, миграции, помощники SQL
+  endpoints.py           пути HTTP API для маршрутов и клиентских сценариев
   model.py               проверка входа, разбиение задачи, расчёт Монте-Карло
   scheduler.py           постановка, выдача и завершение попыток, отмена
   worker.py              цикл воркера и дочерние процессы

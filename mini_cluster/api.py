@@ -10,6 +10,7 @@ from fastapi.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from mini_cluster.db import QUERIES, DbConnection, connect, migrate, sql
+from mini_cluster.endpoints import Endpoints
 from mini_cluster.scheduler import cancel, submit
 
 JOB_ID: re.Pattern[str] = re.compile(r'[0-9]{1,18}')
@@ -44,7 +45,7 @@ async def http_error(request: Request, exc: StarletteHTTPException) -> Response:
     return error(exc.status_code, str(exc.detail))
 
 
-@app.post('/jobs')
+@app.post(Endpoints.JOBS)
 async def create_job(request: Request) -> Response:
     try:
         size = int(request.headers.get('content-length', '0'))
@@ -56,7 +57,7 @@ async def create_job(request: Request) -> Response:
     return reply(201, {'id': job})
 
 
-@app.delete('/jobs/{job}')
+@app.delete(Endpoints.JOB)
 def delete_job(job: str) -> Response:
     if not JOB_ID.fullmatch(job):
         return error(404, 'unknown job')
@@ -67,19 +68,19 @@ def delete_job(job: str) -> Response:
     return reply(200, {'state': state})
 
 
-@app.get('/health')
+@app.get(Endpoints.HEALTH)
 def health() -> Response:
     with connect() as db:
         return reply(200, db.execute('SELECT true AS healthy').fetchone())
 
 
-@app.get('/metrics')
+@app.get(Endpoints.METRICS)
 def metrics() -> Response:
     with connect() as db:
         return reply(200, db.execute(sql((QUERIES / 'metrics.sql').read_text(encoding='utf-8'))).fetchone())
 
 
-@app.get('/jobs/{job}')
+@app.get(Endpoints.JOB)
 def get_job(job: str) -> Response:
     if not JOB_ID.fullmatch(job):
         return error(404, 'unknown endpoint or job')
@@ -90,7 +91,7 @@ def get_job(job: str) -> Response:
     return reply(200, row)
 
 
-@app.get('/jobs/{job}/attempts')
+@app.get(Endpoints.JOB_ATTEMPTS)
 def job_attempts(job: str) -> Response:
     if not JOB_ID.fullmatch(job):
         return error(404, 'unknown endpoint or job')
@@ -103,7 +104,7 @@ def job_attempts(job: str) -> Response:
     return reply(200, rows)
 
 
-@app.get('/jobs/{job}/parts')
+@app.get(Endpoints.JOB_PARTS)
 def job_parts(job: str) -> Response:
     if not JOB_ID.fullmatch(job):
         return error(404, 'unknown endpoint or job')
