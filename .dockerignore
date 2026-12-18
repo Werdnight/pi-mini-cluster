@@ -2,6 +2,8 @@
 node_modules
 .next
 .git
+.venv
+.ruff_cache
 *.log
 *.dump
 __pycache__

@@ -8,4 +8,5 @@ __pycache__/
 *.dump
 *.tsbuildinfo
 .venv/
+.ruff_cache/
 next-env.d.ts
