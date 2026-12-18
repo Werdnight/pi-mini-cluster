@@ -16,7 +16,7 @@ logs:
     docker compose logs -f api worker
 
 stats:
-    docker compose exec -T db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" < backend/stats.sql
+    docker compose exec -T db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" < backend/sql/stats.sql
     docker stats --no-stream
 
 backup:
@@ -25,10 +25,10 @@ backup:
 restore:
     docker compose --profile restore up -d --force-recreate --wait restore
     docker compose --profile restore exec -T restore pg_restore --no-owner -e -U "$POSTGRES_USER" -d "$POSTGRES_DB" < cluster.dump
-    for service in db restore; do docker compose --profile restore exec -T "$service" psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" < backend/digest.sql; done
+    for service in db restore; do docker compose --profile restore exec -T "$service" psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" < backend/sql/digest.sql; done
 
 plans:
-    docker compose --profile restore exec -T restore psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v claim="$(cat backend/claim.sql)" < backend/plans.sql
+    docker compose --profile restore exec -T restore psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v claim="$(cat backend/sql/claim.sql)" < backend/sql/plans.sql
 
 client:
     PYTHONPATH=backend python3 -c 'import api,json; print(json.dumps(api.app.openapi()))' > frontend/openapi.json
