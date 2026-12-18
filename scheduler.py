@@ -3,7 +3,8 @@ from model import partition, validate
 
 CLAIM = (SQL / 'claim.sql').read_text()
 PART = (SQL / 'part.sql').read_text()
-LEASE = "clock_timestamp()+interval '6 seconds'"
+LEASE_SECONDS = 6
+LEASE = f"clock_timestamp()+interval '{LEASE_SECONDS} seconds'"
 
 
 def submit(data):
@@ -114,9 +115,39 @@ def finish(db, part, outcome, hits=None, detail=None):
     return True
 
 
-def recover():
+def recover() -> int:
+    """Закрыть все просроченные активные попытки, каждую — в своей транзакции.
+
+    Возвращает число закрытых попыток: столько работы появилось заново.
+    """
     with connect() as db:
-        part = db.execute("""SELECT p.job,p.id,a.id AS attempt FROM attempts a JOIN parts p ON p.id=a.part
-            WHERE a.outcome='active' AND a.expires<=clock_timestamp() ORDER BY a.expires LIMIT 1""").fetchone()
-        if part:
-            finish(db, part, 'expired', detail='lease expired')
+        rows = db.execute(
+            """SELECT a.id AS attempt,p.job,p.id FROM attempts a JOIN parts p ON p.id=a.part
+            WHERE a.outcome='active' AND a.expires<=clock_timestamp() ORDER BY a.expires"""
+        ).fetchall()
+    closed = 0
+    for row in rows:
+        with connect() as db:
+            if finish(db, dict(row), 'expired', detail='lease expired'):
+                closed += 1
+    return closed
+
+
+def renew(worker: str, attempts: list[int]) -> tuple[list[int], list[int]]:
+    """Продлить аренды перечисленных попыток; вернуть (alive, gone).
+
+    Попытка продлевается, только если она принадлежит этому воркеру, ещё
+    активна и её аренда не истекла. Всё остальное — `gone`.
+    """
+    alive: list[int] = []
+    gone: list[int] = []
+    with connect() as db:
+        db.execute('UPDATE workers SET seen=now() WHERE id=%s', (worker,))
+        for attempt in attempts:
+            row = db.execute(
+                f'UPDATE attempts SET expires={LEASE} WHERE id=%s AND worker=%s'
+                " AND outcome='active' AND expires>clock_timestamp() RETURNING id",
+                (attempt, worker),
+            ).fetchone()
+            (alive if row else gone).append(attempt)
+    return alive, gone
