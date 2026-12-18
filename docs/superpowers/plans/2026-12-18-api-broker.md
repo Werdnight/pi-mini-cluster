@@ -349,7 +349,7 @@ git commit -m "Issue, rotate and revoke tokens with only the hash stored"
 - Modify: `compose.yaml` (в сервис `api` добавить `ADMIN_PASSWORD`)
 - Modify: `tests/demo.py` (загрузка `.env`, заголовок `Authorization`)
 - Modify: `tests/smoke.py` (наследует помощники `tests.demo`)
-- Create: `tests/auth.py` (HTTP-проверки, выполняется внутри контейнера API)
+- Create: `tests/auth_http.py` (HTTP-проверки, выполняется внутри контейнера API)
 
 **Interfaces:**
 - Consumes: `auth.verify`, `auth.admin_ok`, `auth.issue`, `auth.revoke`, `auth.list_tokens`, `auth.RoleConflict` из задачи 2.
@@ -363,7 +363,7 @@ git commit -m "Issue, rotate and revoke tokens with only the hash stored"
 
 В `.env` дописать строку `ADMIN_PASSWORD=<любое_непустое_значение>` (до задачи 6 это делается вручную). Пересобрать и поднять: `docker compose up -d --build --wait db api`.
 
-- [ ] **Step 2: Написать падающий HTTP-тест `tests/auth.py`**
+- [ ] **Step 2: Написать падающий HTTP-тест `tests/auth_http.py`**
 
 Скрипт выполняется внутри контейнера API: там есть `ADMIN_PASSWORD` в окружении и доступ к базе.
 
@@ -470,7 +470,7 @@ if __name__ == '__main__':
 
 - [ ] **Step 3: Убедиться, что тест падает**
 
-Run: `docker compose exec -T api python - < tests/auth.py`
+Run: `docker compose exec -T api python - < tests/auth_http.py`
 Expected: FAIL — `AssertionError: 404 != 401` (эндпоинтов `/auth/tokens` ещё нет; `/auth/tokens` сейчас отвечает `404`).
 
 - [ ] **Step 4: Ввести аутентификацию в `api.py`**
@@ -538,7 +538,7 @@ def delete_token(token_id: int, admin: bool = Depends(require_admin)):
 
 - [ ] **Step 5: Прогнать HTTP-тест**
 
-Run: `docker compose exec -T api python - < tests/auth.py`
+Run: `docker compose exec -T api python - < tests/auth_http.py`
 Expected: PASS — `PASS: admin password, roles, rotation, conflict, revoke, only the hash is stored`
 
 - [ ] **Step 6: Научить клиентские сценарии ходить с токеном**
@@ -629,7 +629,7 @@ Expected: `SystemExit` с текстом «нет CLIENT_TOKEN: выполнит
 - [ ] **Step 10: Закоммитить**
 
 ```bash
-git add api.py compose.yaml tests/demo.py tests/smoke.py tests/auth.py
+git add api.py compose.yaml tests/demo.py tests/smoke.py tests/auth_http.py
 git commit -m "Require a token for every endpoint except health"
 ```
 
@@ -1215,7 +1215,7 @@ token name role="worker":
 
 # Аутентификация API: роли, администратор, ротация, отзыв.
 auth:
-    docker compose exec -T api python - < tests/auth.py
+    docker compose exec -T api python - < tests/auth_http.py
 
 # Протокол воркера: регистрация, выдача, продление, завершение.
 work:
@@ -1411,13 +1411,13 @@ git push
 
 - [ ] **Step 4: Обновить раздел «Проверки и защита»**
 
-Добавить `just auth` и `just work` в перечень; добавить строку о том, что `tests/auth.py` выполняется внутри контейнера API.
+Добавить `just auth` и `just work` в перечень; добавить строку о том, что `tests/auth_http.py` выполняется внутри контейнера API.
 
 - [ ] **Step 5: Обновить `REPORT.md`**
 
 Раздел «Стенд и методика»: добавить, что воркер общается с API по HTTP, а API — единственный клиент базы; упомянуть схему аутентификации (выпуск токена администратором, в базе только SHA-256) и Caddy перед API.
 
-Раздел «Проверки для защиты»: добавить строку в таблице требований — «Разграничение доступа: выпуск, ротация и отзыв токена; в базе только хеш» со ссылкой на `tests/auth.py` и `evidence/auth.txt`.
+Раздел «Проверки для защиты»: добавить строку в таблице требований — «Разграничение доступа: выпуск, ротация и отзыв токена; в базе только хеш» со ссылкой на `tests/auth_http.py` и `evidence/auth.txt`.
 
 Раздел «Журнал использования ИИ»: добавить стрку о переводе воркера на API (решение, проверка, что поменялось в измерениях).
 
@@ -1460,7 +1460,7 @@ Expected: `evidence/benchmark.json` и `evidence/benchmark.svg` перезапи
 Run: `docker compose exec -T api python - < tests/fencing.py > evidence/fencing.txt`
 Run: `docker compose exec -T db psql -U cluster -d cluster -f tests/capacity.sql > evidence/capacity.txt`
 Run: `docker compose exec -T db psql -v ON_ERROR_STOP=1 -U cluster -d cluster -f tests/fairness.sql`
-Run: `docker compose exec -T api python - < tests/auth.py > evidence/auth.txt`
+Run: `docker compose exec -T api python - < tests/auth_http.py > evidence/auth.txt`
 Expected: `PASS` в выводе fencing и auth; в `capacity.txt` у каждого воркера `within_capacity = t`.
 
 - [ ] **Step 5: Пересобрать восстановление и сохранность**

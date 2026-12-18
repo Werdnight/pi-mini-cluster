@@ -9,7 +9,7 @@
 import hashlib
 import random
 
-from tests.demo import api, cmd, submit, wait
+from tests.demo import api, cmd, require_client_token, submit, wait
 
 
 def expected_hits(parts, seed):
@@ -37,6 +37,7 @@ def check_result(job):
 
 
 def smoke():
+    require_client_token()
     assert api('/health')['healthy'], 'api не отвечает'
 
     # Обычная задача: части считаются независимо, сумма сходится.

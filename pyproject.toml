@@ -47,6 +47,11 @@ ignore = ["E501"]
 # Сценарии испытаний печатают отчёты и поднимают одноразовые контейнеры.
 "tests/*" = ["B011"]
 
+[tool.ruff.lint.flake8-bugbear]
+# `Depends(...)` в параметре — обычный способ объявить зависимость FastAPI,
+# а не «вызов в значении по умолчанию», который запрещает B008.
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Path", "fastapi.Body"]
+
 [tool.ty.environment]
 python-version = "3.12"
 

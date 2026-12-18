@@ -12,17 +12,68 @@ from pathlib import Path
 
 OUT = Path('evidence')
 OUT.mkdir(exist_ok=True)
+
+
+def load_env():
+    """Значения из `.env` — там, где переменная окружения не задана."""
+    path = Path('.env')
+    if path.exists():
+        for line in path.read_text(encoding='utf-8').splitlines():
+            line = line.strip()
+            if not line or line.startswith('#') or '=' not in line:
+                continue
+            key, value = line.split('=', 1)
+            os.environ.setdefault(key.strip(), value.strip())
+
+
+load_env()
+
 BASE = 'http://127.0.0.1:' + os.getenv('API_PORT', '18763')
+
+
+def client_token():
+    return os.getenv('CLIENT_TOKEN', '')
+
+
+def admin_password():
+    return os.getenv('ADMIN_PASSWORD', '')
+
+
+def require_client_token():
+    """Без клиентского токена сценарий бессмысленен — говорим об этом прямо."""
+    if not client_token():
+        raise SystemExit('нет CLIENT_TOKEN: выполните `just up`, чтобы выпустить токены')
 
 
 def cmd(*args, **kw):
     return subprocess.check_output(args, text=True, encoding='utf-8', errors='replace', **kw).strip()
 
 
-def api(path, body=None, method=None):
-    req = urllib.request.Request(BASE + path, None if body is None else json.dumps(body).encode(), method=method)
+def api(path, body=None, method=None, token=None):
+    headers = {}
+    secret = token if token is not None else client_token()
+    if secret:
+        headers['Authorization'] = f'Bearer {secret}'
+    req = urllib.request.Request(
+        BASE + path,
+        None if body is None else json.dumps(body).encode(),
+        method=method,
+        headers=headers,
+    )
     with urllib.request.urlopen(req, timeout=10) as r:
         return json.load(r)
+
+
+def issue_token(name, role):
+    """Выпустить токен через API: пароль администратора из `.env`."""
+    request = urllib.request.Request(
+        BASE + '/auth/tokens',
+        json.dumps({'name': name, 'role': role}).encode(),
+        method='POST',
+        headers={'X-Admin-Password': admin_password(), 'Content-Type': 'application/json'},
+    )
+    with urllib.request.urlopen(request, timeout=10) as r:
+        return json.load(r)['token']
 
 
 def submit(n, chunk, **extra):
@@ -46,6 +97,7 @@ def save(name, value):
 
 
 def demo():
+    require_client_token()
     workers = cmd('docker', 'compose', 'ps', '-q', 'worker').splitlines()
     assert len(workers) >= 3
     try:

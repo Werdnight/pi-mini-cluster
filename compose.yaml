@@ -22,7 +22,9 @@ services:
       retries: 20
   api:
     build: {context: ., target: api}
-    environment: *env
+    environment:
+      <<: *env
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
     ports: ['127.0.0.1:${API_PORT:-18763}:8000']
     depends_on: {db: {condition: service_healthy}}
     cpus: 0.5
