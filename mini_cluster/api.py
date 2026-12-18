@@ -1,32 +1,34 @@
 import json
 import re
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from typing import Any
 
 import uvicorn
 from fastapi import FastAPI, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from db import SQL, connect, migrate, sql
-from scheduler import cancel, submit
+from mini_cluster.db import QUERIES, DbConnection, connect, migrate, sql
+from mini_cluster.scheduler import cancel, submit
 
-JOB_ID = re.compile(r'[0-9]{1,18}')
+JOB_ID: re.Pattern[str] = re.compile(r'[0-9]{1,18}')
 
 
-def reply(status, data):
+def reply(status: int, data: object) -> Response:
     return Response(json.dumps(data, default=str), status_code=status, media_type='application/json')
 
 
-def error(status, message):
+def error(status: int, message: str) -> Response:
     return reply(status, {'error': message})
 
 
-def fetch_job(db, job):
+def fetch_job(db: DbConnection, job: int) -> dict[str, Any] | None:
     return db.execute('SELECT *,4.0*hits/points AS pi FROM jobs WHERE id=%s', (job,)).fetchone()
 
 
 @asynccontextmanager
-async def lifespan(app):
+async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     migrate()
     yield
 
@@ -35,15 +37,15 @@ app = FastAPI(title='Mini cluster API', lifespan=lifespan)
 
 
 @app.exception_handler(StarletteHTTPException)
-async def http_error(request, exc):
+async def http_error(request: Request, exc: StarletteHTTPException) -> Response:
     if exc.status_code == 404:
         message = 'unknown endpoint or job' if request.method == 'GET' else 'unknown endpoint'
         return error(404, message)
-    return error(exc.status_code, exc.detail)
+    return error(exc.status_code, str(exc.detail))
 
 
 @app.post('/jobs')
-async def create_job(request: Request):
+async def create_job(request: Request) -> Response:
     try:
         size = int(request.headers.get('content-length', '0'))
         if not 0 < size <= 8192:
@@ -55,7 +57,7 @@ async def create_job(request: Request):
 
 
 @app.delete('/jobs/{job}')
-def delete_job(job: str):
+def delete_job(job: str) -> Response:
     if not JOB_ID.fullmatch(job):
         return error(404, 'unknown job')
     try:
@@ -66,19 +68,19 @@ def delete_job(job: str):
 
 
 @app.get('/health')
-def health():
+def health() -> Response:
     with connect() as db:
         return reply(200, db.execute('SELECT true AS healthy').fetchone())
 
 
 @app.get('/metrics')
-def metrics():
+def metrics() -> Response:
     with connect() as db:
-        return reply(200, db.execute(sql((SQL / 'metrics.sql').read_text())).fetchone())
+        return reply(200, db.execute(sql((QUERIES / 'metrics.sql').read_text(encoding='utf-8'))).fetchone())
 
 
 @app.get('/jobs/{job}')
-def get_job(job: str):
+def get_job(job: str) -> Response:
     if not JOB_ID.fullmatch(job):
         return error(404, 'unknown endpoint or job')
     with connect() as db:
@@ -89,7 +91,7 @@ def get_job(job: str):
 
 
 @app.get('/jobs/{job}/attempts')
-def job_attempts(job: str):
+def job_attempts(job: str) -> Response:
     if not JOB_ID.fullmatch(job):
         return error(404, 'unknown endpoint or job')
     with connect() as db:
@@ -102,7 +104,7 @@ def job_attempts(job: str):
 
 
 @app.get('/jobs/{job}/parts')
-def job_parts(job: str):
+def job_parts(job: str) -> Response:
     if not JOB_ID.fullmatch(job):
         return error(404, 'unknown endpoint or job')
     with connect() as db:
