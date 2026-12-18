@@ -6,6 +6,7 @@
 """
 
 import json
+import os
 import secrets
 import subprocess
 import sys
@@ -16,6 +17,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ENV = ROOT / '.env'
 EXAMPLE = ROOT / '.env.example'
+
+# Compose берёт переменные окружения раньше, чем `.env`, поэтому значения,
+# которыми управляет скрипт, передаются в окружение явно. Иначе только что
+# выпущенный токен не доедет до контейнеров: в окружении останется старый.
+MANAGED = ('POSTGRES_PASSWORD', 'ADMIN_PASSWORD', 'WORKER_TOKEN', 'CLIENT_TOKEN')
 
 
 def load_env_file() -> dict:
@@ -69,9 +75,18 @@ def ensure_env() -> dict:
     return values
 
 
-def compose(*args) -> None:
-    """Запустить docker compose из каталога проекта."""
-    subprocess.run(['docker', 'compose', *args], check=True, cwd=ROOT)
+def compose(*args: str, values: dict | None = None) -> None:
+    """Запустить docker compose из каталога проекта.
+
+    Значения из `.env` передаются в окружение явно: у Compose переменная
+    окружения важнее `.env`, а скрипт только что записал в `.env` новый
+    токен или пароль.
+    """
+    env = dict(os.environ)
+    for key, value in (values if values is not None else load_env_file()).items():
+        if key in MANAGED and value:
+            env[key] = value
+    subprocess.run(['docker', 'compose', *args], check=True, cwd=ROOT, env=env)
 
 
 def api_base(values) -> str:
@@ -129,9 +144,9 @@ def ensure_tokens(values) -> None:
 def up() -> None:
     """Полный холодный старт: `.env`, база и API, токены, весь стенд."""
     values = ensure_env()
-    compose('up', '-d', '--wait', 'db', 'api')
+    compose('up', '-d', '--wait', 'db', 'api', values=values)
     ensure_tokens(values)
-    compose('up', '-d', '--build', '--wait')
+    compose('up', '-d', '--build', '--wait', values=values)
     values = load_env_file()
     print(f'API: {api_base(values)}')
     print('токены записаны в .env: WORKER_TOKEN и CLIENT_TOKEN')
@@ -140,7 +155,7 @@ def up() -> None:
 def token(name: str, role: str) -> None:
     """Выпустить токен по имени и напечатать его секрет."""
     values = ensure_env()
-    compose('up', '-d', '--wait', 'db', 'api')
+    compose('up', '-d', '--wait', 'db', 'api', values=values)
     print(issue(api_base(values), values['ADMIN_PASSWORD'], name, role))
 
 

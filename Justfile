@@ -84,6 +84,17 @@ check-auth-db:
 check-claim:
     docker compose exec -T api python - < tests/integration/claim.py
 
-# Аутентификация по HTTP: роли, администратор, ротация, отзыв токена.
-check-auth-http:
-    docker compose exec -T api python - < tests/integration/auth_http.py
+# Гонка за имя токена: занятое имя даёт 409, а не 500.
+check-token-race:
+    docker compose exec -T api python - < tests/integration/token_race.py
+
+# Снимок загрузки по воркерам: резервы, восстановленные из интервалов попыток.
+# Перед снимком убираются следы сценария протокола: его воркеры — не часть
+# стенда, и в отчёте они только мешают.
+capacity:
+    docker compose exec -T db psql -v ON_ERROR_STOP=1 -U cluster -d cluster -f - < tests/sql/cleanup.sql
+    docker compose exec -T db psql -U cluster -d cluster -f - < tests/sql/capacity.sql
+
+# Порог приоритетов: старая задача без приоритета обгоняет новую с приоритетом.
+fairness:
+    docker compose exec -T db psql -v ON_ERROR_STOP=1 -U cluster -d cluster -f - < tests/sql/fairness.sql

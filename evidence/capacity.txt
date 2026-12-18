@@ -1,15 +1,14 @@
-         id         | capacity | peak | within_capacity 
---------------------+----------+------+-----------------
- 0e0da8a10ebe       |        2 |    2 | t
- 23544a3dbdb5       |        2 |    2 | t
- 2c95d7f6de27       |        2 |    2 | t
- 3c241d9b5cc9       |        2 |    2 | t
- 552374512e5e       |        2 |    2 | t
- 844647dc628e       |        2 |    2 | t
- 8eba4cd626e3       |        2 |    2 | t
- c7edd8879263       |        2 |    2 | t
- efa1a774e68e       |        2 |    2 | t
- f3d184fc1383       |        2 |    2 | t
- work-test-worker-1 |        2 |    1 | t
-(11 rows)
+      id      | capacity | peak | within_capacity 
+--------------+----------+------+-----------------
+ 0041e13d3f7a |        2 |    2 | t
+ 27127d82cfc1 |        2 |    2 | t
+ 5338f11c9664 |        2 |    2 | t
+ 5d9d1673b6ea |        2 |    2 | t
+ 659e1cd15a11 |        2 |    2 | t
+ 7cf7948609ea |        2 |    2 | t
+ ab23eb186dbf |        2 |    2 | t
+ c7b75fa31b63 |        2 |    2 | t
+ e8f6a6a4bbe6 |        2 |    2 | t
+ f64ac00c0c23 |        2 |    2 | t
+(10 rows)
 

@@ -13,8 +13,8 @@ from fastapi.concurrency import run_in_threadpool
 from psycopg.errors import UniqueViolation
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from mini_cluster.auth import RoleConflict, admin_ok, issue, list_tokens, revoke, verify
-from mini_cluster.db import QUERIES, DbConnection, connect, migrate, sql
+from mini_cluster.auth import AlreadyExists, RoleConflict, admin_ok, issue, list_tokens, revoke, verify
+from mini_cluster.db import MAX_SLOTS, QUERIES, DbConnection, connect, migrate, sql
 from mini_cluster.endpoints import Endpoints
 from mini_cluster.scheduler import LEASE_SECONDS, cancel, claim, finish, recover, renew, submit
 from mini_cluster.types import AttemptOutcome, PartRef
@@ -208,6 +208,8 @@ async def create_token(request: Request, admin: bool = Depends(require_admin)) -
         return error(400, str(exc))
     except RoleConflict:
         return error(409, 'токен с таким именем уже есть с другой ролью')
+    except AlreadyExists:
+        return error(409, 'токен с таким именем уже выпущен: повторите выпуск')
     return reply(201, issued)
 
 
@@ -240,7 +242,13 @@ def require_own_worker(worker: str, token_id: int) -> dict[str, Any]:
 
 
 def register_worker(name: str, capacity: int, token_id: int) -> tuple[int, dict[str, Any]]:
-    """Зарегистрировать воркера; вернуть (код, тело)."""
+    """Зарегистрировать воркера; вернуть (код, тело).
+
+    Ёмкость сверху ограничена сервером: воркер не может объявить себя
+    вместительнее, чем готов дать API, иначе один токен забирал бы всю
+    очередь.
+    """
+    capacity = min(capacity, MAX_SLOTS)
     with connect() as db:
         row = db.execute('SELECT id,token_id FROM workers WHERE id=%s FOR UPDATE', (name,)).fetchone()
         if row is None:
@@ -254,11 +262,11 @@ def register_worker(name: str, capacity: int, token_id: int) -> tuple[int, dict[
                 return 409, {'error': 'идентификатор воркера занят: задайте WORKER_ID'}
         elif row['token_id'] is None:
             db.execute(
-                'UPDATE workers SET capacity=%s,token_id=%s,seen=now() WHERE id=%s',
+                'UPDATE workers SET capacity=%s,token_id=%s,seen=clock_timestamp() WHERE id=%s',
                 (capacity, token_id, name),
             )
         elif row['token_id'] == token_id:
-            db.execute('UPDATE workers SET capacity=%s,seen=now() WHERE id=%s', (capacity, name))
+            db.execute('UPDATE workers SET capacity=%s,seen=clock_timestamp() WHERE id=%s', (capacity, name))
         else:
             return 409, {'error': 'идентификатор воркера принадлежит другому токену: задайте WORKER_ID'}
     return 200, {'worker': name, 'capacity': capacity}
@@ -281,6 +289,9 @@ def complete_attempt(
     if outcome == 'done' and (not isinstance(hits, int) or not 0 <= hits <= row['points']):
         return 400, {'error': 'hits должен быть целым от 0 до числа точек части'}
     part = PartRef(job=row['job'], id=row['part'], attempt=row['attempt'])
+    # Чтение попытки и её закрытие — разные транзакции. Это безопасно:
+    # `finish` закрывает попытку под тем же условием (`outcome='active'` и
+    # непросроченная аренда), поэтому чужой результат не пройдёт.
     with connect() as db:
         accepted = finish(db, part, cast(AttemptOutcome, outcome), hits, detail)
     return 200, {'accepted': bool(accepted)}

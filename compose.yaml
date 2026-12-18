@@ -6,6 +6,8 @@ x-db-env: &db-env
   PGPASSWORD: ${POSTGRES_PASSWORD:?Set a local password in .env}
   ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
   WORKER_SLOTS: ${WORKER_SLOTS:-2}
+  # Предел ёмкости воркера: сколько слотов сервер отдаст одному воркеру.
+  MAX_WORKER_SLOTS: ${MAX_WORKER_SLOTS:-32}
 x-worker-env: &worker-env
   # Воркер знает только адрес API и свой токен: базы у него нет.
   API_URL: http://api:8000

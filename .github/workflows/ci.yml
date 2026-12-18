@@ -158,6 +158,21 @@ jobs:
       # API, где живёт код планировщика.
       - name: fencing
         run: docker compose exec -T api python - < tests/integration/fencing.py
+      # Взятие части: занятую часть не берут второй раз.
+      - name: claim
+        run: docker compose exec -T api python - < tests/integration/claim.py
+      # Гонка за имя токена: занятое имя даёт 409, а не 500.
+      - name: token race
+        run: docker compose exec -T api python - < tests/integration/token_race.py
+      # TLS-периметр: оверлей с Caddy поднимается, корневой CA извлекается,
+      # документация на периметре закрыта.
+      - name: tls perimeter
+        run: |
+          just edge
+          just ca
+          test -s caddy-root.crt
+          test "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost:8443/docs)" = "404"
+          just edge-down
       - name: logs on failure
         if: failure()
         run: docker compose logs --no-color

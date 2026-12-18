@@ -154,7 +154,9 @@ def demo() -> None:
     finally:
         cmd('docker', 'compose', 'start', 'worker')
     save('metrics.json', api(Endpoints.METRICS))
-    (OUT / 'failure.log').write_text(cmd('docker', 'compose', 'logs', '--no-color', 'worker'), encoding='utf-8')
+    # Журнал и API, и воркеров: исход попытки теперь печатает API — в нём
+    # видно, какая часть и с каким исходом закрылась.
+    (OUT / 'failure.log').write_text(cmd('docker', 'compose', 'logs', '--no-color', 'worker', 'api'), encoding='utf-8')
     print('PASS: invalid input, failover, deterministic aggregation, cancellation, priority', flush=True)
 
 

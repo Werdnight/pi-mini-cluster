@@ -1,6 +1,15 @@
 # TLS терминирует Caddy, дальше — plain HTTP по внутренней сети Compose.
 # API_DOMAIN — домен стенда; TLS_MODE — internal (свой CA) или пусто (публичный сертификат).
+#
+# На периметре интерактивная документация и схема API закрыты: наружи
+# отдаётся только то, чем пользуются клиент и воркер.
 {$API_DOMAIN} {
-	tls {$TLS_MODE}
-	reverse_proxy api:8000
+    tls {$TLS_MODE}
+    @closed path /docs /docs/* /openapi.json
+    handle @closed {
+        respond 404
+    }
+    handle {
+        reverse_proxy api:8000
+    }
 }

@@ -1,4 +1,4 @@
-job=22 part=305 attempt=303 outcome=expired
-job=22 part=305 attempt=304 outcome=failed
-job=22 part=305 attempt=305 outcome=failed
+job=28 part=311 attempt=311 outcome=expired
+job=28 part=311 attempt=312 outcome=failed
+job=28 part=311 attempt=313 outcome=failed
 PASS: expired and superseded tokens rejected; third failure terminal; no result

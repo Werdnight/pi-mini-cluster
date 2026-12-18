@@ -11,6 +11,11 @@ QUERIES = SQL / 'queries'
 CAPACITY = int(os.getenv('WORKER_SLOTS', '2'))
 if not 1 <= CAPACITY <= 32:
     raise ValueError('WORKER_SLOTS must be 1..32')
+# Предел ёмкости воркера: сколько слотов сервер готов отдать одному воркеру.
+# Больше воркер не получит, сколько бы он ни объявил при регистрации.
+MAX_SLOTS = int(os.getenv('MAX_WORKER_SLOTS', '32'))
+if not 1 <= MAX_SLOTS <= 256:
+    raise ValueError('MAX_WORKER_SLOTS must be 1..256')
 
 type DbConnection = psycopg.Connection[dict[str, Any]]
 

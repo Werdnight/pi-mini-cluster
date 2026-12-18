@@ -55,6 +55,8 @@ just token client-laptop client
 
 `WORKER_ID` стоит задать, если на двух машинах одинаковое имя хоста: идентификатор принадлежит выпустившему его токену, чужой идентификатор API отклоняет с 409 и подсказкой «задайте `WORKER_ID`». Воркер без токена или с отозванным токеном останавливается с понятным сообщением, а не крутится впустую.
 
+Ёмкость воркера сервер ограничивает сам: больше `MAX_WORKER_SLOTS` (по умолчанию 32) слотов воркер не получит, сколько бы ни объявил при регистрации. API отдаёт воркеру урезанную ёмкость в ответе на регистрацию, и воркер об этом сообщает. Так один токен не забирает всю очередь.
+
 ## TLS-периметр
 
 Основной `compose.yaml` работает без TLS: API и воркеры стоят в одной сети Compose и говорят по plain HTTP. Периметр — оверлей `compose.edge.yaml` с Caddy перед API:
@@ -65,7 +67,7 @@ just ca          # корневой CA Caddy в caddy-root.crt — его кла
 just edge-down   # снять только Caddy; `docker compose down` убрал бы весь стенд
 ```
 
-`Caddyfile` терминирует TLS и проксирует запрос в `api:8000`. Сертификат выпускается на домен стенда (`API_DOMAIN`): `TLS_MODE=internal` — свой CA, пустое значение — публичный сертификат. Имя, по которому машина идёт к Caddy, должно совпадать с именем в сертификате, иначе TLS не сойдётся. Удалённый воркер задаёт `WORKER_CA` путём к файлу `caddy-root.crt`.
+`Caddyfile` терминирует TLS и проксирует запрос в `api:8000`. Сертификат выпускается на домен стенда (`API_DOMAIN`): `TLS_MODE=internal` — свой CA, пустое значение — публичный сертификат. Имя, по которому машина идёт к Caddy, должно совпадать с именем в сертификате, иначе TLS не сойдётся. Удалённый воркер задаёт `WORKER_CA` путём к файлу `caddy-root.crt`. Интерактивная документация и схема API на периметре закрыты: `/docs` и `/openapi.json` отвечают 404 через Caddy, внутри сети Compose они остаются доступны.
 
 ## Конвейер CI/CD
 
@@ -79,7 +81,7 @@ just edge-down   # снять только Caddy; `docker compose down` убра
 | `types` | check | `ty check` на интерпретаторе 3.12 — том же, что в образе |
 | `unit` | test | юнит-тесты: разбиение на части и проверка входных данных |
 | `migrations` | test | схема на настоящем Postgres 17: миграции применяются один раз, ограничения, внешние ключи и частичные индексы держат; сверх того — выпуск, ротация и отзыв токена, в базе только хеш |
-| `stack` | test | живой стек: задача считается, сумма частей сходится с независимым пересчётом по seed, убитый воркер задачу не теряет; сверх того — протокол воркера, аутентификация по HTTP и проверка fencing внутри контейнера API |
+| `stack` | test | живой стек: задача считается, сумма частей сходится с независимым пересчётом по seed, убитый воркер задачу не теряет; сверх того — протокол воркера, аутентификация по HTTP, проверки fencing, взятия части и гонки за имя токена внутри контейнера API, а ещё TLS-периметр: Caddy поднимается, корневой CA извлекается, документация на периметре закрыта |
 | `build` | build | оба образа собираются тем же Dockerfile, что и `docker compose build`, и никуда не публикуются: сломанный Dockerfile должен ломать проверку, а не следующее развёртывание |
 | `publish` | publish | образы `api` и `worker` публикуются в GHCR (`ghcr.io/werdnight/pi-mini-cluster/…`) из ветки `main` и только после всех проверок |
 
@@ -127,7 +129,7 @@ tokens 1 ── N workers 1 ── N attempts N ── 1 parts N ── 1 jobs
 
 ```powershell
 Get-Content mini_cluster/sql/queries/statistics.sql -Raw | docker compose exec -T db psql -U cluster -d cluster
-Get-Content tests/sql/capacity.sql -Raw | docker compose exec -T db psql -U cluster -d cluster
+just capacity
 docker compose logs worker
 docker stats --no-stream
 ```
@@ -152,9 +154,13 @@ just up                     # стенд целиком: база, API, токе
 just smoke                  # короткая версия: задача считается, убитый воркер задачу не теряет
 just work                   # протокол воркера: регистрация, выдача, продление, завершение, чужие попытки
 just auth                   # аутентификация по HTTP: роли, администратор, ротация, отзыв токена
+just check-claim            # взятие части: занятую часть не берут второй раз
+just check-token-race       # гонка за имя токена: занятое имя даёт 409, а не 500
+just capacity               # снимок загрузки по воркерам: резервы из интервалов попыток
+just fairness               # порог приоритетов: старая задача обгоняет новую с приоритетом
+just edge                   # TLS-периметр: Caddy перед API; `just edge-down` снимает только его
 uv run python -m tests.integration.demo        # действительно убивает один из контейнеров; в конце возвращает воркеры
 Get-Content tests/integration/fencing.py -Raw | docker compose exec -T api python -
-Get-Content tests/sql/fairness.sql -Raw | docker compose exec -T db psql -v ON_ERROR_STOP=1 -U cluster -d cluster
 uv run python -m tests.integration.benchmark   # меняет количество и CPU воркеров; в конце возвращает три
 uv run python -m tests.integration.database    # проверяет восстановление и планы в отдельном временном PostgreSQL
 uv run python -m tests.integration.persistence # пересоздаёт контейнеры, сравнивает результат задачи из demo.py
@@ -163,7 +169,7 @@ uv run python -m tests.integration.results     # формирует числов
 
 `just` — GNU-совместимый исполнитель рецептов; на Windows ему нужен `sh` из Git Bash, без него вызов выглядит как `just --shell cmd --shell-arg /c test`, и локальные хуки `pre-commit` тоже не запустятся. Рецепты описаны в `Justfile`, те же команды повторяет конвейер.
 
-`just auth` и `just check-auth-http` выполняют `tests/integration/auth_http.py` **внутри контейнера API**: сценарий работает с HTTP-эндпоинтами, а обращаться к ним удобнее изнутри сети Compose. `just check-auth` и `just check-claim` идут туда же по той же причине — у базы стенда нет опубликованного порта. `just work` и `just smoke` идут с хоста: так проверяется протокол в том виде, в каком его видит удалённая машина.
+`just auth` выполняет `tests/integration/auth_http.py` **внутри контейнера API**: сценарий работает с HTTP-эндпоинтами, а обращаться к ним удобнее изнутри сети Compose. `just check-auth`, `just check-claim` и `just check-token-race` идут туда же по той же причине — у базы стенда нет опубликованного порта. `just work` и `just smoke` идут с хоста: так проверяется протокол в том виде, в каком его видит удалённая машина. `just capacity` и `just fairness` — чистый SQL по базе стенда: снимок резерва и проверка порога приоритетов.
 
 `tests/integration/database.py` запускает чистый экземпляр без опубликованного порта, проверяет отсутствие `jobs`, передаёт бинарный `pg_dump -Fc` в `pg_restore -e` через временный файл, сравнивает счётчики и контрольные суммы записей. Синтетические данные создаются только в восстановленном экземпляре, внутри откатываемой транзакции. Для постоянной копии воспользуйтесь `docker compose exec -T db pg_dump -Fc -U cluster -f /tmp/cluster.dump cluster`, затем `docker compose cp db:/tmp/cluster.dump ./cluster.dump`. Бинарный дамп не пропускайте через текстовый конвейер PowerShell.
 

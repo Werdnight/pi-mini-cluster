@@ -1,3 +1,4 @@
 BEGIN
+psql:<stdin>:15: NOTICE:  PASS: 91 seconds of age outrank a new priority-9 job
 DO
 ROLLBACK

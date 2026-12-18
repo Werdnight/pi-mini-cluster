@@ -36,6 +36,12 @@ class UsedSlotsRow(TypedDict):
     used: int
 
 
+class NumberRow(TypedDict):
+    """Номер следующей попытки по части."""
+
+    number: int
+
+
 class ClaimedJob(TypedDict):
     id: int
     slots: int

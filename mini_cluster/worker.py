@@ -20,6 +20,7 @@ import urllib.request
 from multiprocessing.connection import _ConnectionBase
 from types import FrameType
 from typing import Any
+from urllib.parse import quote
 
 from mini_cluster.endpoints import Endpoints
 from mini_cluster.model import count_hits
@@ -82,22 +83,32 @@ def call(path: str, payload: object | None = None, method: str | None = None, ti
 
 
 def register() -> None:
-    """Зарегистрировать воркера; ждать API, пока он его примет."""
+    """Зарегистрировать воркера; ждать API, пока он его примет.
+
+    Постоянная ошибка (занятый идентификатор, ёмкость не принята) —
+    это стоп: ждать тут нечего. Остальное — временное: ждём и пробуем
+    снова, чтобы минутная заминка в API не убила воркера.
+    """
     while True:
         try:
-            call(Endpoints.WORK_REGISTER, {'worker': WORKER, 'capacity': SLOTS}, 'POST')
-            return
+            state = call(Endpoints.WORK_REGISTER, {'worker': WORKER, 'capacity': SLOTS}, 'POST')
         except AuthFailed:
             raise
         except urllib.error.HTTPError as exc:
-            if exc.code == 409:
-                detail = exc.read().decode('utf-8', 'replace')
+            detail = exc.read().decode('utf-8', 'replace')
+            if exc.code in (400, 409):
                 print(f'воркер не зарегистрирован: {detail}', flush=True)
                 raise SystemExit(1) from exc
-            raise
+            print(f'регистрация не удалась: HTTP {exc.code} {detail}', flush=True)
+            time.sleep(1)
+            continue
         except urllib.error.URLError as exc:
             print(f'API недоступен: {exc}', flush=True)
             time.sleep(1)
+            continue
+        if state and state.get('capacity', SLOTS) < SLOTS:
+            print(f'сервер ограничил ёмкость до {state["capacity"]} слотов', flush=True)
+        return
 
 
 def compute(pipe: _ConnectionBase[Any, Any], points: int, seed: int) -> None:
@@ -157,7 +168,8 @@ def claim_loop() -> None:
         except AuthFailed:
             STOP.set()
             return
-        except urllib.error.URLError as exc:
+        except (urllib.error.URLError, urllib.error.HTTPError) as exc:
+            # Ошибка API — не повод умирать: ждём и берём работу снова.
             print(f'выдача не удалась: {exc}', flush=True)
             time.sleep(1)
             continue
@@ -178,7 +190,7 @@ def renew() -> None:
     except AuthFailed:
         STOP.set()
         return
-    except urllib.error.URLError as exc:
+    except (urllib.error.URLError, urllib.error.HTTPError) as exc:
         print(f'продление не удалось: {exc}', flush=True)
         return
     for attempt in state.get('gone', []):
@@ -207,7 +219,7 @@ def supervisor_loop() -> None:
             except AuthFailed:
                 STOP.set()
                 return
-            except urllib.error.URLError as exc:
+            except (urllib.error.URLError, urllib.error.HTTPError) as exc:
                 print(f'завершение не удалось: {exc}', flush=True)
         time.sleep(POLL)
 
@@ -215,7 +227,7 @@ def supervisor_loop() -> None:
 def health() -> int:
     """Код возврата 0, если воркер жив."""
     try:
-        state = call(f'{Endpoints.WORK_STATUS}?worker={WORKER}')
+        state = call(f'{Endpoints.WORK_STATUS}?worker={quote(WORKER, safe="")}')
     except (AuthFailed, urllib.error.URLError):
         return 1
     return 0 if state and state.get('alive') else 1

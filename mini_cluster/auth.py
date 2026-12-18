@@ -11,6 +11,8 @@ import os
 import secrets
 from typing import Any
 
+from psycopg.errors import UniqueViolation
+
 from mini_cluster.db import connect, one
 from mini_cluster.types import TokenRow
 
@@ -21,6 +23,10 @@ ROLES = ('worker', 'client')
 
 class RoleConflict(Exception):
     """Токен с таким именем уже есть, но с другой ролью."""
+
+
+class AlreadyExists(Exception):
+    """Токен с таким именем выпустил другой запрос: гонка за имя."""
 
 
 def make_token() -> str:
@@ -60,15 +66,20 @@ def issue(name: str, role: str) -> dict[str, Any]:
         if old:
             row: TokenRow = one(
                 db,
-                'UPDATE tokens SET token_hash=%s,created=now(),revoked=NULL WHERE id=%s RETURNING id,name,role',
+                'UPDATE tokens SET token_hash=%s,created=clock_timestamp(),revoked=NULL WHERE id=%s RETURNING id,name,role',
                 (token_hash(token), old['id']),
             )
         else:
-            row = one(
-                db,
-                'INSERT INTO tokens(name,role,token_hash) VALUES(%s,%s,%s) RETURNING id,name,role',
-                (name, role, token_hash(token)),
-            )
+            try:
+                row = one(
+                    db,
+                    'INSERT INTO tokens(name,role,token_hash) VALUES(%s,%s,%s) RETURNING id,name,role',
+                    (name, role, token_hash(token)),
+                )
+            except UniqueViolation:
+                # Имя занято: пока строка читалась, её занял другой запрос.
+                db.rollback()
+                raise AlreadyExists(name) from None
     return dict(row, token=token)
 
 
@@ -88,7 +99,7 @@ def revoke(token_id: int) -> bool:
     """Отозвать токен; True, если он был действующим."""
     with connect() as db:
         row = db.execute(
-            'UPDATE tokens SET revoked=now() WHERE id=%s AND revoked IS NULL RETURNING id',
+            'UPDATE tokens SET revoked=clock_timestamp() WHERE id=%s AND revoked IS NULL RETURNING id',
             (token_id,),
         ).fetchone()
     return row is not None
