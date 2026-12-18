@@ -3,9 +3,13 @@ name = "mini-cluster"
 version = "0.1.0"
 description = "Учебный мини-кластер вычислительных задач: очередь в PostgreSQL, воркеры под Docker Compose"
 requires-python = ">=3.12"
-# Единственная зависимость приложения; в образ она ставится из локальных
-# колёс, здесь — для проверки типов и запуска сценариев на хосте.
-dependencies = ["psycopg[binary]==3.2.3"]
+# Зависимости приложения: FastAPI/uvicorn для HTTP API и psycopg для
+# PostgreSQL. В образ они ставятся из uv.lock командой `uv sync --frozen`.
+dependencies = [
+    "fastapi==0.115.6",
+    "psycopg[binary]==3.2.3",
+    "uvicorn==0.34.0",
+]
 
 [dependency-groups]
 dev = [
@@ -25,7 +29,7 @@ package = false
 # грамматику, с которой работает контейнер.
 target-version = "py312"
 line-length = 120
-extend-exclude = [".wheels", "evidence"]
+extend-exclude = ["evidence"]
 
 [tool.ruff.format]
 # Код написан в одинарных кавычках: переформатировать его целиком — большой

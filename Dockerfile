@@ -1,10 +1,12 @@
 FROM python:3.12-bookworm AS base
+COPY --from=ghcr.io/astral-sh/uv:0.13.7 /uv /uvx /bin/
 WORKDIR /app
-COPY .wheels/ /wheels/
-RUN pip install --no-cache-dir --find-links=/wheels 'psycopg[binary]==3.2.3'
+ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never PYTHONUNBUFFERED=1
+COPY pyproject.toml uv.lock ./
+RUN uv sync --frozen --no-dev --no-cache --no-install-project
 COPY *.py ./
 COPY sql sql
-ENV PYTHONUNBUFFERED=1
+ENV PATH="/app/.venv/bin:$PATH"
 USER nobody
 FROM base AS api
 CMD ["python","api.py"]
