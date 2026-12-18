@@ -15,8 +15,12 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from multiprocessing.connection import Connection
+from types import FrameType
+from typing import Any
 
-from model import count_hits
+from mini_cluster.endpoints import Endpoints
+from mini_cluster.model import count_hits
 
 API_URL = os.getenv('API_URL', 'http://api:8000').rstrip('/')
 TOKEN = os.getenv('WORKER_TOKEN', '')
@@ -27,7 +31,7 @@ POLL = 0.2
 
 # Общее состояние: попытка -> (часть, процесс, труба). Два потока ходят в
 # него: один берёт работу, другой следит за уже взятой.
-ACTIVE: dict[int, tuple[dict, mp.Process, object]] = {}
+ACTIVE: dict[int, tuple[dict[str, Any], mp.Process, Connection[Any]]] = {}
 LOCK = threading.Lock()
 STOP = threading.Event()
 # Код возврата: по умолчанию — «работать дальше бессмысленно», по сигналу —
@@ -35,7 +39,11 @@ STOP = threading.Event()
 EXIT_CODE = 1
 
 
-def on_signal(signum, _frame):
+class AuthFailed(Exception):
+    """API не признал токен: работать дальше бессмысленно."""
+
+
+def on_signal(signum: int, _frame: FrameType | None) -> None:
     """Остановиться по SIGTERM или SIGINT.
 
     Воркер — первый процесс в контейнере, а ядро не применяет к первому
@@ -48,11 +56,7 @@ def on_signal(signum, _frame):
     STOP.set()
 
 
-class AuthFailed(Exception):
-    """API не признал токен: работать дальше бессмысленно."""
-
-
-def call(path, payload=None, method=None, timeout=30):
+def call(path: str, payload: object | None = None, method: str | None = None, timeout: float = 30) -> Any:
     """Запрос к API с токеном; None, если ответ без содержимого."""
     request = urllib.request.Request(
         API_URL + path,
@@ -75,11 +79,11 @@ def call(path, payload=None, method=None, timeout=30):
         raise
 
 
-def register():
+def register() -> None:
     """Зарегистрировать воркера; ждать API, пока он его примет."""
     while True:
         try:
-            call('/work/register', {'worker': WORKER, 'capacity': SLOTS}, 'POST')
+            call(Endpoints.WORK_REGISTER, {'worker': WORKER, 'capacity': SLOTS}, 'POST')
             return
         except AuthFailed:
             raise
@@ -94,20 +98,20 @@ def register():
             time.sleep(1)
 
 
-def compute(pipe, points, seed):
+def compute(pipe: Connection[Any], points: int, seed: int) -> None:
     try:
         pipe.send(count_hits(points, seed))
     finally:
         pipe.close()
 
 
-def free_slots():
+def free_slots() -> int:
     """Сколько места осталось: сумма слотов занятых частей вычитается."""
     with LOCK:
         return SLOTS - sum(part['slots'] for part, _, _ in ACTIVE.values())
 
 
-def start_part(part):
+def start_part(part: dict[str, Any]) -> None:
     """Запустить дочерний процесс над частью."""
     pipe, sender = mp.Pipe(duplex=False)
     proc = mp.Process(target=compute, args=(sender, part['points'], part['seed']), daemon=True)
@@ -121,7 +125,7 @@ def start_part(part):
     )
 
 
-def complete(attempt, part, proc, pipe):
+def complete(attempt: int, part: dict[str, Any], proc: mp.Process, pipe: Connection[Any]) -> None:
     """Отдать результат части в API и убрать её из работы."""
     if proc.exitcode == 0 and pipe.poll():
         outcome, hits, detail = 'done', pipe.recv(), None
@@ -131,15 +135,15 @@ def complete(attempt, part, proc, pipe):
     pipe.close()
     with LOCK:
         ACTIVE.pop(attempt, None)
-    payload = {'worker': WORKER, 'attempt': attempt, 'outcome': outcome}
+    payload: dict[str, Any] = {'worker': WORKER, 'attempt': attempt, 'outcome': outcome}
     if hits is not None:
         payload['hits'] = hits
     if detail is not None:
         payload['detail'] = detail
-    call('/work/complete', payload, 'POST')
+    call(Endpoints.WORK_COMPLETE, payload, 'POST')
 
 
-def claim_loop():
+def claim_loop() -> None:
     """Брать работу у API и запускать её."""
     while not STOP.is_set():
         free = free_slots()
@@ -147,7 +151,7 @@ def claim_loop():
             time.sleep(POLL)
             continue
         try:
-            part = call('/work/claim', {'worker': WORKER, 'free': free}, 'POST')
+            part = call(Endpoints.WORK_CLAIM, {'worker': WORKER, 'free': free}, 'POST')
         except AuthFailed:
             STOP.set()
             return
@@ -159,7 +163,7 @@ def claim_loop():
             start_part(part)
 
 
-def renew():
+def renew() -> None:
     """Продлить аренду; потерянные попытки — убить их процессы.
 
     Пульс идёт и без активных попыток: API считает воркера живым по
@@ -168,7 +172,7 @@ def renew():
     with LOCK:
         attempts = list(ACTIVE)
     try:
-        state = call('/work/renew', {'worker': WORKER, 'attempts': attempts}, 'POST')
+        state = call(Endpoints.WORK_RENEW, {'worker': WORKER, 'attempts': attempts}, 'POST')
     except AuthFailed:
         STOP.set()
         return
@@ -183,7 +187,7 @@ def renew():
             item[1].terminate()
 
 
-def supervisor_loop():
+def supervisor_loop() -> None:
     """Следить за дочерними процессами и продлевать аренду раз в секунду."""
     last = 0.0
     while not STOP.is_set():
@@ -206,16 +210,16 @@ def supervisor_loop():
         time.sleep(POLL)
 
 
-def health():
+def health() -> int:
     """Код возврата 0, если воркер жив."""
     try:
-        state = call(f'/work/status?worker={WORKER}')
+        state = call(f'{Endpoints.WORK_STATUS}?worker={WORKER}')
     except (AuthFailed, urllib.error.URLError):
         return 1
     return 0 if state and state.get('alive') else 1
 
 
-def run():
+def run() -> None:
     if not TOKEN:
         raise SystemExit('WORKER_TOKEN обязателен: попросите у администратора токен роли worker')
     signal.signal(signal.SIGTERM, on_signal)

@@ -12,26 +12,28 @@
 порта. Все данные откатываются.
 """
 
-from db import connect, one, sql
-from scheduler import CLAIM, pick_part
+from typing import Any
+
+from mini_cluster.db import DbConnection, connect, one, sql
+from mini_cluster.scheduler import CLAIM, pick_part
 
 WORKER = 'claim-test'
 
 
-def fixture(db, rank_key=-1e12):
+def fixture(db: DbConnection, rank_key: float = -1e12) -> tuple[int, int, int]:
     """Задача с двумя частями; на первой висит активная попытка."""
-    job = one(
+    job = one[dict[str, Any]](
         db,
         """INSERT INTO jobs(points,chunk,slots,seed,priority,rank_key,state)
         VALUES(20,10,1,1,0,%s,'running') RETURNING id""",
         (rank_key,),
     )['id']
-    stale = one(
+    stale = one[dict[str, Any]](
         db,
         "INSERT INTO parts(job,ordinal,points,seed,state) VALUES(%s,0,10,1,'queued') RETURNING id",
         (job,),
     )['id']
-    fresh = one(
+    fresh = one[dict[str, Any]](
         db,
         "INSERT INTO parts(job,ordinal,points,seed,state) VALUES(%s,1,10,1,'queued') RETURNING id",
         (job,),
@@ -44,7 +46,7 @@ def fixture(db, rank_key=-1e12):
     return job, stale, fresh
 
 
-def main():
+def main() -> None:
     with connect() as db:
         db.execute(
             'INSERT INTO workers(id,capacity) VALUES(%s,2) ON CONFLICT(id) DO UPDATE SET capacity=2',

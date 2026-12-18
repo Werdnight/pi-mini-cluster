@@ -4,9 +4,8 @@
 конвейера с опубликованным Postgres.
 """
 
-import auth
-import db
-
+from mini_cluster import auth
+from mini_cluster import db
 
 def main():
     issued = auth.issue('probe-worker', 'worker')

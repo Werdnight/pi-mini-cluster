@@ -2,8 +2,10 @@ import asyncio
 import json
 import re
 import time
+from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager, suppress
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import uvicorn
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
@@ -11,11 +13,12 @@ from fastapi.concurrency import run_in_threadpool
 from psycopg.errors import UniqueViolation
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from auth import RoleConflict, admin_ok, issue, list_tokens, revoke, verify
-from db import SQL, connect, migrate, sql
-from scheduler import LEASE_SECONDS, cancel, claim, finish, recover, renew, submit
+from mini_cluster.auth import RoleConflict, admin_ok, issue, list_tokens, revoke, verify
+from mini_cluster.db import QUERIES, DbConnection, connect, migrate, sql
+from mini_cluster.endpoints import Endpoints
+from mini_cluster.scheduler import LEASE_SECONDS, cancel, claim, finish, recover, renew, submit
 
-JOB_ID = re.compile(r'[0-9]{1,18}')
+JOB_ID: re.Pattern[str] = re.compile(r'[0-9]{1,18}')
 
 # Ожидание выдачи работы: сервер держит запрос, пока есть hope на новую
 # часть, и отвечает `204`, когда её не появилось.
@@ -26,25 +29,25 @@ ALIVE_SECONDS = 6
 
 # Событие «появилась работа»: будит ожидающих выдачу.
 WAKE = asyncio.Event()
-LOOP = None
+LOOP: asyncio.AbstractEventLoop | None = None
 
 
-def reply(status, data):
+def reply(status: int, data: object) -> Response:
     return Response(json.dumps(data, default=str), status_code=status, media_type='application/json')
 
 
-def error(status, message):
+def error(status: int, message: str) -> Response:
     return reply(status, {'error': message})
 
 
-def require(*roles):
+def require(*roles: str) -> Callable[[Request], Awaitable[dict[str, Any]]]:
     """Токен из заголовка Authorization; роль проверяется по эндпоинту.
 
     Токена нет или он недействителен — 401: клиенту нужно выпустить новый.
     Токен настоящий, но роль не та — 403: выпускать другой не поможет.
     """
 
-    async def dependency(request: Request):
+    async def dependency(request: Request) -> dict[str, Any]:
         header = request.headers.get('authorization', '')
         if not header.startswith('Bearer '):
             raise HTTPException(401, 'требуется токен в заголовке Authorization')
@@ -63,14 +66,14 @@ CLIENT = require('client')
 WORKER = require('worker')
 
 
-async def require_admin(request: Request):
+async def require_admin(request: Request) -> bool:
     """Пароль администратора: он выдаёт и отзывает токены."""
     if not admin_ok(request.headers.get('x-admin-password', '')):
         raise HTTPException(401, 'неверный пароль администратора')
     return True
 
 
-def wake():
+def wake() -> None:
     """Разбудить ожидающих выдачу; безопасно из любого потока."""
     if LOOP is None:
         return
@@ -78,11 +81,11 @@ def wake():
         LOOP.call_soon_threadsafe(WAKE.set)
 
 
-def fetch_job(db, job):
+def fetch_job(db: DbConnection, job: int) -> dict[str, Any] | None:
     return db.execute('SELECT *,4.0*hits/points AS pi FROM jobs WHERE id=%s', (job,)).fetchone()
 
 
-async def recovery_loop():
+async def recovery_loop() -> None:
     """Освобождать просроченные попытки и будить ожидающих выдачу."""
     while True:
         try:
@@ -95,7 +98,7 @@ async def recovery_loop():
 
 
 @asynccontextmanager
-async def lifespan(app):
+async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     global LOOP
     migrate()
     LOOP = asyncio.get_running_loop()
@@ -110,15 +113,15 @@ app = FastAPI(title='Mini cluster API', lifespan=lifespan)
 
 
 @app.exception_handler(StarletteHTTPException)
-async def http_error(request, exc):
+async def http_error(request: Request, exc: StarletteHTTPException) -> Response:
     if exc.status_code == 404:
         message = 'unknown endpoint or job' if request.method == 'GET' else 'unknown endpoint'
         return error(404, message)
-    return error(exc.status_code, exc.detail)
+    return error(exc.status_code, str(exc.detail))
 
 
-@app.post('/jobs')
-async def create_job(request: Request, token: dict = Depends(CLIENT)):
+@app.post(Endpoints.JOBS)
+async def create_job(request: Request, token: dict[str, Any] = Depends(CLIENT)) -> Response:
     try:
         size = int(request.headers.get('content-length', '0'))
         if not 0 < size <= 8192:
@@ -130,8 +133,8 @@ async def create_job(request: Request, token: dict = Depends(CLIENT)):
     return reply(201, {'id': job})
 
 
-@app.delete('/jobs/{job}')
-def delete_job(job: str, token: dict = Depends(CLIENT)):
+@app.delete(Endpoints.JOB)
+def delete_job(job: str, token: dict[str, Any] = Depends(CLIENT)) -> Response:
     if not JOB_ID.fullmatch(job):
         return error(404, 'unknown job')
     try:
@@ -142,20 +145,20 @@ def delete_job(job: str, token: dict = Depends(CLIENT)):
     return reply(200, {'state': state})
 
 
-@app.get('/health')
-def health():
+@app.get(Endpoints.HEALTH)
+def health() -> Response:
     with connect() as db:
         return reply(200, db.execute('SELECT true AS healthy').fetchone())
 
 
-@app.get('/metrics')
-def metrics(token: dict = Depends(CLIENT)):
+@app.get(Endpoints.METRICS)
+def metrics(token: dict[str, Any] = Depends(CLIENT)) -> Response:
     with connect() as db:
-        return reply(200, db.execute(sql((SQL / 'metrics.sql').read_text())).fetchone())
+        return reply(200, db.execute(sql((QUERIES / 'metrics.sql').read_text(encoding='utf-8'))).fetchone())
 
 
-@app.get('/jobs/{job}')
-def get_job(job: str, token: dict = Depends(CLIENT)):
+@app.get(Endpoints.JOB)
+def get_job(job: str, token: dict[str, Any] = Depends(CLIENT)) -> Response:
     if not JOB_ID.fullmatch(job):
         return error(404, 'unknown endpoint or job')
     with connect() as db:
@@ -165,8 +168,8 @@ def get_job(job: str, token: dict = Depends(CLIENT)):
     return reply(200, row)
 
 
-@app.get('/jobs/{job}/attempts')
-def job_attempts(job: str, token: dict = Depends(CLIENT)):
+@app.get(Endpoints.JOB_ATTEMPTS)
+def job_attempts(job: str, token: dict[str, Any] = Depends(CLIENT)) -> Response:
     if not JOB_ID.fullmatch(job):
         return error(404, 'unknown endpoint or job')
     with connect() as db:
@@ -178,8 +181,8 @@ def job_attempts(job: str, token: dict = Depends(CLIENT)):
     return reply(200, rows)
 
 
-@app.get('/jobs/{job}/parts')
-def job_parts(job: str, token: dict = Depends(CLIENT)):
+@app.get(Endpoints.JOB_PARTS)
+def job_parts(job: str, token: dict[str, Any] = Depends(CLIENT)) -> Response:
     if not JOB_ID.fullmatch(job):
         return error(404, 'unknown endpoint or job')
     with connect() as db:
@@ -189,8 +192,8 @@ def job_parts(job: str, token: dict = Depends(CLIENT)):
     return reply(200, rows)
 
 
-@app.post('/auth/tokens')
-async def create_token(request: Request, admin: bool = Depends(require_admin)):
+@app.post(Endpoints.AUTH_TOKENS)
+async def create_token(request: Request, admin: bool = Depends(require_admin)) -> Response:
     try:
         data = json.loads(await request.body())
         name, role = data['name'], data['role']
@@ -207,25 +210,25 @@ async def create_token(request: Request, admin: bool = Depends(require_admin)):
     return reply(201, issued)
 
 
-@app.get('/auth/tokens')
-def get_tokens(admin: bool = Depends(require_admin)):
+@app.get(Endpoints.AUTH_TOKENS)
+def get_tokens(admin: bool = Depends(require_admin)) -> Response:
     return reply(200, {'tokens': list_tokens()})
 
 
-@app.delete('/auth/tokens/{token_id}')
-def delete_token(token_id: int, admin: bool = Depends(require_admin)):
+@app.delete(Endpoints.AUTH_TOKEN)
+def delete_token(token_id: int, admin: bool = Depends(require_admin)) -> Response:
     if not revoke(token_id):
         return error(404, 'неизвестный токен')
     return Response(status_code=204)
 
 
-def worker_row(worker):
+def worker_row(worker: str) -> dict[str, Any] | None:
     """Строка воркера и её токен; None, если воркер не зарегистрирован."""
     with connect() as db:
         return db.execute('SELECT id,capacity,token_id,seen FROM workers WHERE id=%s', (worker,)).fetchone()
 
 
-def require_own_worker(worker, token_id):
+def require_own_worker(worker: str, token_id: int) -> dict[str, Any]:
     """Идентификатор воркера должен принадлежать токену, который пришёл."""
     row = worker_row(worker)
     if row is None:
@@ -235,7 +238,7 @@ def require_own_worker(worker, token_id):
     return row
 
 
-def register_worker(name, capacity, token_id):
+def register_worker(name: str, capacity: int, token_id: int) -> tuple[int, dict[str, Any]]:
     """Зарегистрировать воркера; вернуть (код, тело)."""
     with connect() as db:
         row = db.execute('SELECT id,token_id FROM workers WHERE id=%s FOR UPDATE', (name,)).fetchone()
@@ -260,7 +263,9 @@ def register_worker(name, capacity, token_id):
     return 200, {'worker': name, 'capacity': capacity}
 
 
-def complete_attempt(name, attempt, outcome, hits, detail):
+def complete_attempt(
+    name: str, attempt: int, outcome: str, hits: Any, detail: Any
+) -> tuple[int, dict[str, Any]]:
     """Закрыть попытку; вернуть (код, тело)."""
     with connect() as db:
         row = db.execute(
@@ -280,8 +285,8 @@ def complete_attempt(name, attempt, outcome, hits, detail):
     return 200, {'accepted': bool(accepted)}
 
 
-@app.post('/work/register')
-async def work_register(request: Request, token: dict = Depends(WORKER)):
+@app.post(Endpoints.WORK_REGISTER)
+async def work_register(request: Request, token: dict[str, Any] = Depends(WORKER)) -> Response:
     try:
         data = json.loads(await request.body())
         name, capacity = data['worker'], int(data['capacity'])
@@ -312,8 +317,8 @@ async def watch_disconnect(request: Request, gone: asyncio.Event) -> None:
         gone.set()
 
 
-@app.post('/work/claim')
-async def work_claim(request: Request, token: dict = Depends(WORKER)):
+@app.post(Endpoints.WORK_CLAIM)
+async def work_claim(request: Request, token: dict[str, Any] = Depends(WORKER)) -> Response:
     try:
         data = json.loads(await request.body())
         name, free = data['worker'], int(data['free'])
@@ -351,8 +356,8 @@ async def work_claim(request: Request, token: dict = Depends(WORKER)):
         watcher.cancel()
 
 
-@app.post('/work/renew')
-async def work_renew(request: Request, token: dict = Depends(WORKER)):
+@app.post(Endpoints.WORK_RENEW)
+async def work_renew(request: Request, token: dict[str, Any] = Depends(WORKER)) -> Response:
     try:
         data = json.loads(await request.body())
         name = data['worker']
@@ -364,8 +369,8 @@ async def work_renew(request: Request, token: dict = Depends(WORKER)):
     return reply(200, {'alive': alive, 'gone': gone})
 
 
-@app.post('/work/complete')
-async def work_complete(request: Request, token: dict = Depends(WORKER)):
+@app.post(Endpoints.WORK_COMPLETE)
+async def work_complete(request: Request, token: dict[str, Any] = Depends(WORKER)) -> Response:
     try:
         data = json.loads(await request.body())
         name = data['worker']
@@ -384,8 +389,8 @@ async def work_complete(request: Request, token: dict = Depends(WORKER)):
     return reply(status, payload)
 
 
-@app.get('/work/status')
-async def work_status(request: Request, token: dict = Depends(WORKER)):
+@app.get(Endpoints.WORK_STATUS)
+async def work_status(request: Request, token: dict[str, Any] = Depends(WORKER)) -> Response:
     name = request.query_params.get('worker', '')
     row = await run_in_threadpool(worker_row, name)
     if row is not None and row['token_id'] != token['id']:

@@ -50,7 +50,7 @@ services:
     cpus: ${WORKER_CPUS:-1}
     mem_limit: 192m
     healthcheck:
-      test: [CMD, python, worker.py, health]
+      test: [CMD, python, -m, mini_cluster.worker, health]
       interval: 10s
       timeout: 4s
       retries: 3

@@ -39,11 +39,11 @@ token name role="worker":
 
 # Аутентификация API: роли, администратор, ротация, отзыв.
 auth:
-    docker compose exec -T api python - < tests/auth_http.py
+    docker compose exec -T api python - < tests/integration/auth_http.py
 
 # Протокол воркера: регистрация, выдача, продление, завершение.
 work:
-    uv run python -m tests.work
+    uv run python -m tests.integration.work
 
 # Корневой CA Caddy: положить его на удалённую машину и задать WORKER_CA.
 ca:
@@ -59,31 +59,31 @@ edge-down:
 
 # Полный сценарий защиты: отказ воркера, отмена, приоритеты, метрики.
 demo:
-    uv run python -m tests.demo
+    uv run python -m tests.integration.demo
 
 # Дымовой прогон стека: задача считается, цифры сходятся, убитый воркер не
 # теряет задачу.
 smoke:
-    uv run python -m tests.smoke
+    uv run python -m tests.integration.smoke
 
 # Схема на настоящем Postgres: миграции применяются, ограничения держат,
 # повторное применение ничего не ломает.
 check-migrations:
-    uv run python -m tests.migrations
+    uv run python -m tests.integration.migrations
 
 # Токены на настоящей базе: выпуск, ротация, отзыв, в базе только хеш.
 # Скрипт идёт внутрь контейнера API: у базы нет опубликованного порта.
 check-auth:
-    docker compose exec -T api python - < tests/auth_db.py
+    docker compose exec -T api python - < tests/integration/auth_db.py
 
 # То же самое, когда Postgres опубликован: в конвейере это сервис с портом.
 check-auth-db:
-    uv run python -m tests.auth_db
+    uv run python -m tests.integration.auth_db
 
 # Взятие части: занятую часть не берут второй раз, воркер не падает.
 check-claim:
-    docker compose exec -T api python - < tests/claim.py
+    docker compose exec -T api python - < tests/integration/claim.py
 
 # Аутентификация по HTTP: роли, администратор, ротация, отзыв токена.
 check-auth-http:
-    docker compose exec -T api python - < tests/auth_http.py
+    docker compose exec -T api python - < tests/integration/auth_http.py

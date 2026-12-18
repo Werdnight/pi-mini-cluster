@@ -9,8 +9,10 @@ import hashlib
 import hmac
 import os
 import secrets
+from typing import Any
 
-from db import connect, one
+from mini_cluster.db import connect, one
+from mini_cluster.types import TokenRow
 
 TOKEN_PREFIX = 'mc_'
 TOKEN_BYTES = 32
@@ -40,7 +42,7 @@ def admin_ok(password: str) -> bool:
     return hmac.compare_digest(password, expected)
 
 
-def issue(name: str, role: str) -> dict:
+def issue(name: str, role: str) -> dict[str, Any]:
     """Выпустить токен и вернуть его вместе с записью.
 
     Повторный выпуск с тем же именем и той же ролью — ротация: прежний
@@ -56,13 +58,13 @@ def issue(name: str, role: str) -> dict:
         if old and old['role'] != role:
             raise RoleConflict(name)
         if old:
-            row = one(
+            row: TokenRow = one(
                 db,
                 'UPDATE tokens SET token_hash=%s,created=now(),revoked=NULL WHERE id=%s RETURNING id,name,role',
                 (token_hash(token), old['id']),
             )
         else:
-            row = one(
+            row = one[TokenRow](
                 db,
                 'INSERT INTO tokens(name,role,token_hash) VALUES(%s,%s,%s) RETURNING id,name,role',
                 (name, role, token_hash(token)),
@@ -70,15 +72,16 @@ def issue(name: str, role: str) -> dict:
     return dict(row, token=token)
 
 
-def verify(token: str) -> dict | None:
+def verify(token: str) -> dict[str, Any] | None:
     """Действительный токен — его запись; иначе None."""
     if not token:
         return None
     with connect() as db:
-        return db.execute(
+        row = db.execute(
             'SELECT id,name,role FROM tokens WHERE token_hash=%s AND revoked IS NULL',
             (token_hash(token),),
         ).fetchone()
+    return dict(row) if row else None
 
 
 def revoke(token_id: int) -> bool:
@@ -91,7 +94,8 @@ def revoke(token_id: int) -> bool:
     return row is not None
 
 
-def list_tokens() -> list[dict]:
+def list_tokens() -> list[dict[str, Any]]:
     """Все токены без хешей и без секретов."""
     with connect() as db:
-        return db.execute('SELECT id,name,role,created,revoked FROM tokens ORDER BY id').fetchall()
+        rows = db.execute('SELECT id,name,role,created,revoked FROM tokens ORDER BY id').fetchall()
+    return [dict(row) for row in rows]

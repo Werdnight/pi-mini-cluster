@@ -1,17 +1,36 @@
 """Схема на настоящем Postgres: миграции применяются и держат ограничения.
 
 Запускается против пустой базы (в CI — сервис конвейера). Проверяет, что
-файлы `sql/` образуют схему целиком, что ограничения действительно отклоняют
+файлы `mini_cluster/sql/migrations/` образуют схему целиком, что ограничения действительно отклоняют
 то, что не должно попасть в базу, и что повторное применение миграций ничего
 не ломает.
 """
 
+from typing import Any, TypedDict
+
 import psycopg
 
-import db
+from mini_cluster import db
+from mini_cluster.db import DbConnection
 
 
-def rejects(conn, statement, params=None):
+class NameRow(TypedDict):
+    name: str
+
+
+class TableRow(TypedDict):
+    t: bool
+
+
+class IdRow(TypedDict):
+    id: int
+
+
+class CountRow(TypedDict):
+    n: int
+
+
+def rejects(conn: DbConnection, statement: str, params: Any = None) -> str | None:
     """Запрос обязан быть отклонён; возвращает класс ошибки или None."""
     try:
         with conn.transaction():
@@ -21,17 +40,17 @@ def rejects(conn, statement, params=None):
     return None
 
 
-def expect(conn, wanted, statement, params=None):
+def expect(conn: DbConnection, wanted: str, statement: str, params: Any = None) -> None:
     """Ограничение должно отклонить запрос именно так."""
     got = rejects(conn, statement, params)
     assert got == wanted, f'{statement} -> {got}, ожидалось {wanted}'
 
 
-def main():
+def main() -> None:
     db.migrate()
     with db.connect() as conn:
         applied = [r['name'] for r in conn.execute(db.sql('SELECT name FROM migrations ORDER BY name')).fetchall()]
-        files = sorted(p.name for p in db.SQL.glob('[0-9]*.sql'))
+        files = sorted(p.name for p in db.MIGRATIONS.glob('[0-9]*.sql'))
         assert applied == files, f'применены {applied}, ожидались {files}'
 
         # Повторное применение: применённые файлы не применяются заново.
@@ -40,15 +59,15 @@ def main():
         assert again == files, f'повторное применение изменило список: {again}'
 
         for table in ('jobs', 'parts', 'attempts', 'workers', 'tokens'):
-            row = db.one(conn, 'SELECT to_regclass(%s) IS NOT NULL AS t', (table,))
+            row: TableRow = db.one(conn, 'SELECT to_regclass(%s) IS NOT NULL AS t', (table,))
             assert row['t'], f'нет таблицы {table}'
 
         # У воркера появляется ссылка на выпустивший его токен.
-        row = db.one(
+        column: CountRow = db.one(
             conn,
             "SELECT count(*) n FROM information_schema.columns WHERE table_name='workers' AND column_name='token_id'",
         )
-        assert row['n'] == 1, 'нет колонки workers.token_id'
+        assert column['n'] == 1, 'нет колонки workers.token_id'
 
         # Роль токена ограничена двумя значениями.
         expect(
@@ -100,11 +119,15 @@ def main():
         )
 
         # Рабочая строка: без неё проверки ниже не имеют смысла.
-        job = db.one(
+        job_row: IdRow = db.one(
             conn,
             'INSERT INTO jobs(points,seed,chunk,priority,slots,rank_key) VALUES(10,1,10,0,1,0) RETURNING id',
-        )['id']
-        part = db.one(conn, 'INSERT INTO parts(job,ordinal,points,seed) VALUES(%s,0,10,1) RETURNING id', (job,))['id']
+        )
+        job = job_row['id']
+        part_row: IdRow = db.one(
+            conn, 'INSERT INTO parts(job,ordinal,points,seed) VALUES(%s,0,10,1) RETURNING id', (job,)
+        )
+        part = part_row['id']
         conn.execute(db.sql("INSERT INTO workers(id,capacity) VALUES('ci-worker',1) ON CONFLICT(id) DO NOTHING"))
         # Ссылка воркера на несуществующий токен — нельзя.
         expect(conn, 'ForeignKeyViolation', "UPDATE workers SET token_id=999999 WHERE id='ci-worker'")

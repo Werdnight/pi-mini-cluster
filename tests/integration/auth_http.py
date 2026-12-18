@@ -9,7 +9,7 @@ import os
 import urllib.error
 import urllib.request
 
-import db
+from mini_cluster import db
 
 BASE = 'http://127.0.0.1:8000'
 ADMIN = os.environ['ADMIN_PASSWORD']

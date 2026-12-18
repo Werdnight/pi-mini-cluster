@@ -2,7 +2,7 @@ import hashlib
 import os
 import unittest
 
-import auth
+from mini_cluster import auth
 
 
 class TokenFormat(unittest.TestCase):
