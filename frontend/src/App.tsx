@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link, NavLink, Route, Routes } from "react-router-dom";
 import { useClusterHealth } from "./api/hooks";
 import { Benchmarks } from "./pages/Benchmarks";
@@ -43,6 +44,13 @@ function HealthDot() {
 }
 
 export default function App() {
+  const [dark, setDark] = useState(() => localStorage.getItem("theme") === "dark");
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    localStorage.setItem("theme", dark ? "dark" : "light");
+  }, [dark]);
+
   return (
     <div className="shell">
       <aside className="rail">
@@ -67,10 +75,13 @@ export default function App() {
           ))}
         </nav>
         <Link className="btn btn--solid" to="/tasks/new">Новая задача</Link>
+        <button className="theme-toggle" type="button" onClick={() => setDark((value) => !value)} aria-pressed={dark}>
+          {dark ? "☀ Светлая тема" : "☾ Тёмная тема"}
+        </button>
 
         <div className="rail__foot">
           <HealthDot />
-          <a className="rail__docs" href="/api/docs" target="_blank" rel="noreferrer">
+          <a className="rail__docs" href="http://localhost:18000/docs" target="_blank" rel="noreferrer">
             OpenAPI →
           </a>
         </div>
