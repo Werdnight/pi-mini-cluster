@@ -1,0 +1,41 @@
+# Caddy: раздача собранного frontend + проксирование API в сеть Compose.
+# Ротация access-логов задана параметрами roll_size / roll_keep.
+
+{
+	admin off
+	auto_https off
+}
+
+:8080 {
+	encode gzip zstd
+
+	# API кластера — только внутри сети (frontend и api в одной сети)
+	handle /docs* {
+		reverse_proxy api:8000
+	}
+	handle /openapi.json {
+		reverse_proxy api:8000
+	}
+	handle /api/* {
+		reverse_proxy api:8000
+	}
+	handle /metrics {
+		reverse_proxy api:8000
+	}
+
+	# SPA: любая неизвестная страница отдаёт index.html
+	handle {
+		root * /usr/share/caddy
+		try_files {path} /index.html
+		file_server
+	}
+
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 5mb
+			roll_keep 3
+			roll_keep_for 168h
+		}
+		format json
+	}
+}

@@ -1,0 +1,23 @@
+# Команды frontend. Запуск из корня: just --justfile frontend/Justfile <рецепт>
+set positional-arguments := true
+set working-directory := '.'
+
+## сгенерировать API-клиент из openapi.json (orval)
+gen:
+    npm run gen
+
+## установить зависимости
+install:
+    npm install
+
+## локальный дев-сервер (проксирует API на :8000)
+dev:
+    npm run dev
+
+## собрать статику
+build:
+    npm run build
+
+## проверка типов
+typecheck:
+    npm run typecheck
