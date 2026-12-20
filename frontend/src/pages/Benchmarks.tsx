@@ -76,16 +76,21 @@ export function Benchmarks() {
           <Empty text="Серий ещё не было — запустите первую." />
         ) : (
           <>
-            <svg className="chart" viewBox="0 0 640 40" role="img" aria-label="Сравнение времени серий">
+            <div className="benchmark-chart" role="img" aria-label="Время выполнения серий">
+              <div className="benchmark-chart__title">Общее время серии</div>
               {items.slice(0, 6).map((item, index) => {
-                const width = ((item.wall_seconds ?? 0) / maxWall) * 420;
+                const wall = item.wall_seconds ?? 0;
+                const width = (wall / maxWall) * 100;
                 return (
-                  <g key={item.batch_id} transform={`translate(0 ${index * 6})`}>
-                    <rect className={index % 2 ? "chart__bar--alt" : "chart__bar"} x={0} y={index * 6} width={Math.max(width, 2)} height={4} />
-                  </g>
+                  <div className="benchmark-chart__row" key={item.batch_id}>
+                    <span className="benchmark-chart__label" title={item.label || item.batch_id}>{item.label || `Серия ${index + 1}`}</span>
+                    <div className="benchmark-chart__track"><div className={`benchmark-chart__bar${index % 2 ? " benchmark-chart__bar--alt" : ""}`} style={{ width: `${width}%` }} /></div>
+                    <strong className="benchmark-chart__value">{secs(item.wall_seconds)}</strong>
+                  </div>
                 );
               })}
-            </svg>
+              <div className="benchmark-chart__scale"><span>0 с</span><span>{secs(maxWall)}</span></div>
+            </div>
 
             <table className="table" style={{ marginTop: 14 }}>
               <thead>
