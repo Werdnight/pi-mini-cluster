@@ -18,6 +18,7 @@ from fastapi.routing import APIRoute
 
 from app.api.metrics import metrics_payload, render_prometheus
 from app.api.routes import router as api_router
+from app.api.schemas import HandlerDescription, HealthResponse
 from app.cli.migrate import apply_migrations
 from app.core.logging import configure_logging
 from app.core.settings import Settings, get_settings
@@ -107,26 +108,26 @@ def create_app() -> FastAPI:
         text = render_prometheus(await metrics_payload(request.app.state.pool))
         return PlainTextResponse(text, media_type="text/plain; version=0.0.4")
 
-    @app.get("/api/health", tags=["service"])
-    async def health(request: Request) -> dict[str, Any]:
+    @app.get("/api/health", tags=["service"], response_model=HealthResponse)
+    async def health(request: Request) -> HealthResponse:
         pool = request.app.state.pool
         try:
             await fetch_value(pool, "SELECT 1")
             migrations = await fetch_value(pool, "SELECT count(*) FROM schema_migrations")
         except Exception as exc:
             raise HTTPException(status_code=503, detail=f"база данных недоступна: {exc}") from exc
-        return {
-            "status": "ok",
-            "version": VERSION,
-            "database": "reachable",
-            "migrations": int(migrations or 0),
-            "handlers": [handler.kind for handler in all_handlers()],
-        }
+        return HealthResponse(
+            status="ok",
+            version=VERSION,
+            database="reachable",
+            migrations=int(migrations or 0),
+            handlers=[handler.kind for handler in all_handlers()],
+        )
 
-    @app.get("/api/handlers", tags=["meta"])
-    async def handlers() -> list[dict[str, Any]]:
+    @app.get("/api/handlers", tags=["meta"], response_model=list[HandlerDescription])
+    async def handlers() -> list[HandlerDescription]:
         """Описание обработчиков: frontend строит форму создания задачи из schema."""
-        return [describe_handler(handler) for handler in all_handlers()]
+        return [HandlerDescription.model_validate(describe_handler(handler)) for handler in all_handlers()]
 
     return app
 
