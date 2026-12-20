@@ -184,7 +184,7 @@ async def list_benchmarks(request: Request) -> dict[str, Any]:
                max(b.finished_at) AS finished_at,
                round(avg(EXTRACT(EPOCH FROM (b.started_at - b.created_at)))::numeric, 3) AS avg_wait_s,
                round(avg(EXTRACT(EPOCH FROM (b.finished_at - b.started_at)))::numeric, 3) AS avg_duration_s,
-               round((max(b.finished_at) - min(b.created_at))::numeric, 3) AS wall_seconds,
+               round(EXTRACT(EPOCH FROM (max(b.finished_at) - min(b.created_at)))::numeric, 3) AS wall_seconds,
                round(count(*)::numeric / NULLIF(EXTRACT(EPOCH FROM (max(b.finished_at) - min(b.created_at))), 0), 2) AS tasks_per_second,
                (SELECT count(*) FROM tasks t WHERE t.batch_id = b.batch_id)::int AS parts_total
           FROM tasks b

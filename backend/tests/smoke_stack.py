@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import json
+import os
 import time
 import urllib.request
 from typing import Any
 
-API = "http://localhost:8000/api"
+API = f"http://localhost:{os.environ.get('API_PORT', '8000')}/api"
 
 
 def request(method: str, path: str, body: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -53,6 +54,23 @@ def main() -> None:
     if result_row.get("metric") != expected:
         raise SystemExit(f"неверный итог: {result_row}, ожидалось {expected}")
     print(f"smoke ok: task {task_id} completed, metric={expected}")
+
+    batch = request(
+        "POST",
+        "/benchmarks",
+        {
+            "kind": "arithmetic.sum_squares",
+            "tasks": 2,
+            "payload": {"start": 0, "end": 100, "modulus": 1_000_000_007},
+            "chunk_points": 1_000,
+            "label": "bench-smoke",
+        },
+    )
+    benchmarks = request("GET", "/benchmarks")
+    matching = [item for item in benchmarks["items"] if item["batch_id"] == batch["batch_id"]]
+    if len(matching) != 1:
+        raise SystemExit(f"benchmark listing missing batch {batch['batch_id']}: {benchmarks}")
+    print(f"benchmark smoke ok: batch {batch['batch_id']} wall_seconds={matching[0]['wall_seconds']}")
 
 
 if __name__ == "__main__":

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import unittest
+from pathlib import Path
 
 from pydantic import ValidationError
 
@@ -11,6 +12,14 @@ from app.tasks.handlers import get_handler
 from app.tasks.handlers.monte_carlo_pi import MonteCarloPiHandler, MonteCarloPiParams
 from app.tasks.handlers.sum_squares import SumSquaresHandler, SumSquaresParams
 from app.tasks.protocol import all_handlers, split_range
+
+
+class BenchmarkQueryTests(unittest.TestCase):
+    def test_batch_wall_seconds_converts_interval_to_seconds_before_rounding(self) -> None:
+        source = (Path(__file__).parents[1] / "app" / "api" / "routes.py").read_text(encoding="utf-8")
+        self.assertIn(
+            "round(EXTRACT(EPOCH FROM (max(b.finished_at) - min(b.created_at)))::numeric, 3) AS wall_seconds", source
+        )
 
 
 class ProtocolTests(unittest.TestCase):
