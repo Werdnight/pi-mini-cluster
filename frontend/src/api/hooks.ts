@@ -14,14 +14,12 @@ import {
   useListBenchmarks,
   useListTasks,
   useMetricsJson,
-  useStatsExplain,
   useStatsPerWorker,
   useStatsPerformance,
-  useStatsSql,
   useStatsStatuses,
 } from "./generated";
 import type { BenchmarkIn, CreateTaskIn, ListTasksParams, PriorityIn } from "./model";
-import type { BenchmarkRow, ExplainPlans, HandlerInfo, Metrics, SqlReport, StatusCount, Task, TaskListItem, WorkerRow } from "./types";
+import type { BenchmarkRow, HandlerInfo, Metrics, StatusCount, Task, TaskListItem, WorkerRow } from "./types";
 
 const REFRESH = 3000;
 
@@ -36,6 +34,8 @@ export interface HealthPayload {
 export function useClusterHealth() {
   return useHealth({ query: { refetchInterval: 10_000, retry: 1 } }) as unknown as {
     data: HealthPayload | undefined;
+    error: unknown;
+    isLoading: boolean;
   };
 }
 
@@ -64,6 +64,7 @@ export function useTaskDetail(taskId: string | undefined) {
 export function useStatusCounts() {
   return useStatsStatuses({ query: { refetchInterval: REFRESH } }) as unknown as {
     data: { items: StatusCount[] } | undefined;
+    error: unknown;
   };
 }
 
@@ -79,23 +80,10 @@ export function usePerformance() {
   };
 }
 
-export function useSqlReports() {
-  return useStatsSql({ query: { refetchInterval: 15_000 } }) as unknown as {
-    data: { reports: SqlReport[] } | undefined;
-    isLoading: boolean;
-  };
-}
-
-export function useExplainPlans() {
-  return useStatsExplain({ query: { refetchInterval: 60_000 } }) as unknown as {
-    data: ExplainPlans | undefined;
-    isLoading: boolean;
-  };
-}
-
 export function useHandlerCatalogue() {
   return useHandlers({ query: { staleTime: 60_000, refetchInterval: false } }) as unknown as {
     data: HandlerInfo[] | undefined;
+    error: unknown;
     isLoading: boolean;
   };
 }
@@ -112,8 +100,7 @@ export function useCreateTaskAction(options?: { onSuccess?: (data: unknown) => v
   return useCreateTask({
     mutation: {
       onSuccess: (data) => {
-        void client.invalidateQueries({ queryKey: ["getListTasks"] });
-        void client.invalidateQueries({ queryKey: ["getMetricsJson"] });
+        void client.invalidateQueries();
         options?.onSuccess?.(data);
       },
     },
@@ -136,7 +123,7 @@ export function useChangePriorityAction() {
   return useChangePriority({
     mutation: {
       onSuccess: () => {
-        void client.invalidateQueries({ queryKey: ["getListTasks"] });
+        void client.invalidateQueries({ queryKey: ["/api/tasks"] });
       },
     },
   });

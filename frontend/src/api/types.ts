@@ -140,19 +140,8 @@ export interface StatusCount {
   parts: number;
 }
 
-export interface SqlReport {
-  key: string;
-  title: string;
-  sql: string;
-  rows: Record<string, unknown>[];
-  row_count: number;
-  error?: string;
-}
-
-export interface ExplainPlans {
-  sql: string;
-  note: string;
-  plans: { before: string[]; after: string[] };
+export function isOnline(worker: WorkerRow) {
+  return worker.status === "idle" || worker.status === "busy";
 }
 
 export interface JsonSchema {

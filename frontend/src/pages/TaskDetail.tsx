@@ -31,7 +31,7 @@ export function TaskDetail() {
 
   return (
     <>
-      <SectionLabel index="02.2">Карточка задачи</SectionLabel>
+      <h1>Карточка задачи</h1>
 
       <div className="panel panel--ink">
         <div className="panel__head">
@@ -103,7 +103,7 @@ export function TaskDetail() {
 
       {task.error ? <Notice kind="error">{task.error}</Notice> : null}
 
-      <SectionLabel index="02.2.1">Параметры и части</SectionLabel>
+      <SectionLabel>Параметры и части</SectionLabel>
       <div className="grid-2">
         <Panel title="Параметры" note="payload хранится в JSONB, разбиение — в task_parts.">
           <dl className="kv">
@@ -168,7 +168,7 @@ export function TaskDetail() {
         </Panel>
       </div>
 
-      <SectionLabel index="02.2.2">История попыток</SectionLabel>
+      <SectionLabel>История попыток</SectionLabel>
       <Panel title="Попытки" note="Каждая попытка сохраняется со своим исходом: succeeded, failed, lost, stale, canceled.">
         {!task.attempts.length ? (
           <Empty text="Попыток ещё не было." />

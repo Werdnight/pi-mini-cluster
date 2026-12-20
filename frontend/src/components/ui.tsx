@@ -31,13 +31,8 @@ export function duration(from: string | null | undefined, to: string | null | un
 }
 
 /* ------------------------------------------------------------------ секции */
-export function SectionLabel({ index, children }: { index: string; children: ReactNode }) {
-  return (
-    <div className="section-label">
-      <span className="section-label__index">§ {index}</span>
-      <span>{children}</span>
-    </div>
-  );
+export function SectionLabel({ children }: { children: ReactNode }) {
+  return <h2 className="section-label">{children}</h2>;
 }
 
 export function Panel({
@@ -68,7 +63,12 @@ export function Panel({
 }
 
 /* ------------------------------------------------------------------ бейджи */
-const STATUS_LABEL: Record<string, string> = {
+export const STATUS_LABEL: Record<string, string> = {
+  idle: "свободен",
+  busy: "занят",
+  starting: "запускается",
+  stopped: "остановлен",
+  offline: "нет связи",
   queued: "в очереди",
   running: "выполняется",
   cancelling: "отменяется",
@@ -111,7 +111,8 @@ export function Tile({
 
 export function SlotBar({ used, total }: { used: number; total: number }) {
   const capacity = Math.max(total, 1);
-  const cells = Array.from({ length: Math.min(capacity, 32) }, (_, i) => i < used);
+  const size = Math.min(capacity, 32);
+  const cells = Array.from({ length: size }, (_, i) => i < Math.round(used * size / capacity));
   return (
     <div className="slots" title={`занято ${used} из ${total} слотов`}>
       {cells.map((filled, i) => (

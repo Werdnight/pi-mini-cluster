@@ -1,16 +1,15 @@
-import { NavLink, Route, Routes } from "react-router-dom";
+import { Link, NavLink, Route, Routes } from "react-router-dom";
 import { useClusterHealth } from "./api/hooks";
 import { Benchmarks } from "./pages/Benchmarks";
 import { Dashboard } from "./pages/Dashboard";
-import { Stats } from "./pages/Stats";
+import { NewTask } from "./pages/NewTask";
 import { TaskDetail } from "./pages/TaskDetail";
 import { Tasks } from "./pages/Tasks";
 
 const NAV = [
-  { to: "/", index: "01", label: "Пульт", end: true },
-  { to: "/tasks", index: "02", label: "Очередь задач" },
-  { to: "/stats", index: "03", label: "SQL и планы" },
-  { to: "/benchmarks", index: "04", label: "Исследование" },
+  { to: "/", label: "Обзор", end: true },
+  { to: "/tasks", label: "Очередь задач" },
+  { to: "/benchmarks", label: "Исследование" },
 ];
 
 /** Знак проекта: миллиметровка и рассыпанные точки Монте-Карло. */
@@ -31,14 +30,13 @@ function Mark() {
 }
 
 function HealthDot() {
-  const { data } = useClusterHealth();
-  const ok = data?.status === "ok";
+  const { data, error, isLoading } = useClusterHealth();
+  const ok = !error && data?.status === "ok";
   return (
     <div className="rail__health">
       <span className={`dot ${ok ? "dot--on" : "dot--off"}`} />
       <span className="rail__health-text">
-        {ok ? "API отвечает" : "API недоступен"}
-        {ok ? ` · миграций ${data?.migrations ?? 0}` : ""}
+        {isLoading ? "Проверка связи…" : ok ? "API отвечает" : "API недоступен"}
       </span>
     </div>
   );
@@ -64,39 +62,26 @@ export default function App() {
               end={item.end}
               className={({ isActive }) => `rail__link${isActive ? " is-active" : ""}`}
             >
-              <span className="rail__index">§ {item.index}</span>
               <span>{item.label}</span>
             </NavLink>
           ))}
         </nav>
+        <Link className="btn btn--solid" to="/tasks/new">Новая задача</Link>
 
         <div className="rail__foot">
           <HealthDot />
           <a className="rail__docs" href="/api/docs" target="_blank" rel="noreferrer">
             OpenAPI →
           </a>
-          <p className="rail__note">
-            Уровень 5: разбиение задач на части, приоритеты, отмена, ёмкость CPU-слотов и метрики.
-          </p>
         </div>
       </aside>
 
       <main className="main">
-        <header className="topbar">
-          <div>
-            <div className="topbar__kicker">лабораторная работа · администрирование суперкомпьютерных систем</div>
-            <h1 className="topbar__title">Очередь, диспетчер и воркеры</h1>
-          </div>
-          <div className="topbar__meta mono">
-            PostgreSQL → FastAPI → React
-          </div>
-        </header>
-
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/tasks" element={<Tasks />} />
           <Route path="/tasks/:id" element={<TaskDetail />} />
-          <Route path="/stats" element={<Stats />} />
+          <Route path="/tasks/new" element={<NewTask />} />
           <Route path="/benchmarks" element={<Benchmarks />} />
           <Route path="*" element={<Dashboard />} />
         </Routes>

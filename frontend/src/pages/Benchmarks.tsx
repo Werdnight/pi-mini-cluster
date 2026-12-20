@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { useBenchmarkList, useCreateBenchmarkAction } from "../api/hooks";
-import { Empty, Loading, Notice, Panel, SectionLabel, num, secs, when } from "../components/ui";
+import { Empty, Loading, Notice, Panel, num, secs, when } from "../components/ui";
 
 export function Benchmarks() {
   const { data: benchmarks } = useBenchmarkList();
@@ -38,13 +38,12 @@ export function Benchmarks() {
 
   return (
     <>
-      <SectionLabel index="04">Исследование производительности</SectionLabel>
+      <h1>Исследование производительности</h1>
       <p className="hint" style={{ marginTop: -6 }}>
         Методика: одна серия однотипных задач с фиксированным объёмом. Меняйте число воркеров
         (<span className="mono">just scale 1|2|4</span>) при одном и том же суммарном лимите CPU
         (<span className="mono">WORKER_CPUS</span> в .env) и сравнивайте время серии, ожидание и
-        пропускную способность. Для планов запросов на 100 000+ записей:{" "}
-        <span className="mono">just seed 100000</span>.
+        пропускную способность.
       </p>
 
       <Panel title="Серия однотипных задач" note="Каждая задача получает свой seed, поэтому результаты различаются, а объём одинаков.">
